@@ -44,6 +44,18 @@ examples:
   Save the studies of another user (private studies are only visible to the owner):
     studydl.py --user SomeUser
 
+  Save your own studies and the studies you are a member of (not owned by you):
+    studydl.py --member
+
+  Only the studies with the topic 'Sicilian' (repeat --all-topic to require more topics):
+    studydl.py --all-topic Sicilian --dry-run
+
+  Only the studies with the topic 'Sicilian' or 'Najdorf' (OR, repeat --any-topic):
+    studydl.py --any-topic Sicilian --any-topic Najdorf --dry-run
+
+  Only the studies without any topic:
+    studydl.py --no-topic --dry-run
+
   Overwrite files that already exist:
     studydl.py --overwrite
 
@@ -161,14 +173,40 @@ def parse_ndjson(text):
     return result
 
 
-def list_studies(username, token, get=api_get):
-    """GET /api/study/by/{username} -> list of dicts with id, name, createdAt, updatedAt."""
+def list_studies(username, token, get=api_get, with_topics=False):
+    """GET /api/study/by/{username} -> list of dicts with id, name, createdAt, updatedAt
+    (and topics, a list of strings, if with_topics)."""
     path = "/api/study/by/" + urllib.parse.quote(username, safe="")
-    studies = parse_ndjson(get(path, token).decode("utf-8"))
+    return _check_studies(parse_ndjson(get(_with_topics_query(path, with_topics), token).decode("utf-8")))
+
+
+def list_member_studies(token, get=api_get, with_topics=False):
+    """GET /api/study/member -> studies the token's user is a member of (owned ones left out)."""
+    path = _with_topics_query("/api/study/member", with_topics)
+    return _check_studies(parse_ndjson(get(path, token).decode("utf-8")))
+
+
+def _with_topics_query(path, with_topics):
+    return path + "?topics=true" if with_topics else path
+
+
+def _check_studies(studies):
     for study in studies:
         if "id" not in study or "name" not in study:
             raise StudyDlError("Unexpected answer from Lichess: a study has no id or name.")
     return studies
+
+
+def merge_studies(owned, members):
+    """Owned studies first (in their order), then the member studies whose id is not
+    in the list yet. Each study id appears only once."""
+    seen = {study["id"] for study in owned}
+    result = list(owned)
+    for study in members:
+        if study["id"] not in seen:
+            seen.add(study["id"])
+            result.append(study)
+    return result
 
 
 def download_study(study_id, token, get=api_get):
@@ -238,9 +276,14 @@ def parse_since_date(text):
     )
 
 
-def filter_studies(studies, created_since=None, changed_since=None):
+def filter_studies(studies, created_since=None, changed_since=None,
+                   all_topics=None, any_topics=None, no_topics=False):
     """Keep the studies created at/after created_since and updated at/after
-    changed_since (epoch milliseconds UTC; a None condition is skipped).
+    changed_since (epoch milliseconds UTC; a None condition is skipped), and
+    the topic conditions (case-insensitive; a study without a topics field has none):
+      all_topics: the study has every one of these topics,
+      any_topics: the study has at least one of these topics,
+      no_topics:  the study has no topic at all.
 
     The original order is kept. A study whose relevant field is missing or not
     a number drops out (defensive; the API documents both fields as required).
@@ -251,8 +294,37 @@ def filter_studies(studies, created_since=None, changed_since=None):
             continue
         if changed_since is not None and not _at_or_after(study.get("updatedAt"), changed_since):
             continue
+        have = _topics_of(study)
+        if all_topics and not all(topic.casefold() in have for topic in all_topics):
+            continue
+        if any_topics and not any(topic.casefold() in have for topic in any_topics):
+            continue
+        if no_topics and have:
+            continue
         result.append(study)
     return result
+
+
+def _topics_of(study):
+    value = study.get("topics")
+    if not isinstance(value, list):
+        return set()
+    return {t.casefold() for t in value if isinstance(t, str)}
+
+
+TOPIC_MIN_LENGTH = 2  # the same limits as Lichess uses for study topics
+TOPIC_MAX_LENGTH = 50
+
+
+def parse_topic(text):
+    """Parse a --topic value: surrounding spaces are removed, the length must be 2 to 50."""
+    topic = text.strip()
+    if not TOPIC_MIN_LENGTH <= len(topic) <= TOPIC_MAX_LENGTH:
+        raise argparse.ArgumentTypeError(
+            "a topic has {} to {} characters, got {!r}".format(
+                TOPIC_MIN_LENGTH, TOPIC_MAX_LENGTH, text)
+        )
+    return topic
 
 
 def _at_or_after(value, cutoff):
@@ -335,6 +407,33 @@ def build_parser():
         "is available at the moment (default: own)",
     )
     parser.add_argument(
+        "--all-topic",
+        metavar="TOPIC",
+        action="append",
+        type=parse_topic,
+        help="only studies that have this topic (case-insensitive, 2 to 50 characters); "
+        "repeat the option to require several topics, a study must have all of them (AND)",
+    )
+    parser.add_argument(
+        "--any-topic",
+        metavar="TOPIC",
+        action="append",
+        type=parse_topic,
+        help="only studies that have at least one of these topics (case-insensitive, "
+        "2 to 50 characters); repeat the option to give several topics (OR)",
+    )
+    parser.add_argument(
+        "--no-topic",
+        action="store_true",
+        help="only studies that have no topic at all",
+    )
+    parser.add_argument(
+        "--member",
+        action="store_true",
+        help="also save the studies you are a member of, not only your own ones "
+        "(only for your own account, cannot be combined with --user)",
+    )
+    parser.add_argument(
         "--out",
         metavar="DIR",
         default="studies",
@@ -377,18 +476,27 @@ def build_parser():
 def run(args, token, get=api_get, input_fn=input, output=print):
     """Do the work. Returns the exit code. Raises StudyDlError on fatal problems."""
     username = args.user or get_account_username(token, get)
-    studies = list_studies(username, token, get)
+    topic_filter = bool(args.all_topic or args.any_topic or args.no_topic)
+    with_topics = topic_filter  # the topics are only fetched when they are needed
+    owned = list_studies(username, token, get, with_topics)
+    studies = owned
+    if args.member:
+        studies = merge_studies(owned, list_member_studies(token, get, with_topics))
     if not studies:
         output("No studies found for {}.".format(username))
         return EXIT_OK
-    if args.created_since is not None or args.changed_since is not None:
+    if args.created_since is not None or args.changed_since is not None or topic_filter:
         total = len(studies)
-        studies = filter_studies(studies, args.created_since, args.changed_since)
+        studies = filter_studies(studies, args.created_since, args.changed_since,
+                                 args.all_topic, args.any_topic, args.no_topic)
         if not studies:
-            output("No studies of {} match the since filter.".format(username))
+            output("No studies of {} match the filter.".format(username))
             return EXIT_OK
-        output("Found {} of {} studies of {} matching the since filter.".format(
+        output("Found {} of {} studies of {} matching the filter.".format(
             len(studies), total, username))
+    elif args.member:
+        output("Found {} studies of {}: {} owned, {} as member.".format(
+            len(studies), username, len(owned), len(studies) - len(owned)))
     else:
         output("Found {} studies of {}.".format(len(studies), username))
 
@@ -436,7 +544,12 @@ def run(args, token, get=api_get, input_fn=input, output=print):
 
 
 def main(argv=None, get=api_get, input_fn=input, environ=None):
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.member and args.user is not None:
+        parser.error("--member shows your own memberships, so it cannot be combined with --user")
+    if args.no_topic and (args.all_topic or args.any_topic):
+        parser.error("--no-topic cannot be combined with --all-topic or --any-topic")
     environ = os.environ if environ is None else environ
     token = environ.get(TOKEN_ENV, "").strip()
     if not token:

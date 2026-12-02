@@ -32,11 +32,14 @@ python studydl.py --interactive --out ~/chess       # choose from a numbered lis
 python studydl.py --user SomeUser                   # studies of another user (public ones only)
 python studydl.py --created-since 2026-01-01        # only studies created on that day (UTC) or later
 python studydl.py --changed-since 2026-11-01 -n     # only studies changed since then (UTC), show only
+python studydl.py --member                          # your own studies plus those you are a member of
+python studydl.py --all-topic Sicilian -n           # only studies with that topic (repeat --all-topic for more, all must match)
+python studydl.py --any-topic Sicilian --any-topic Najdorf -n   # studies with at least one of the topics
+python studydl.py --no-topic -n                  # only studies without any topic
 python studydl.py --help                            # all options with examples
 ```
 
-Existing files are skipped, use `--overwrite` to replace them. Not yet available: filtering by topic and studies you only
-contribute to (see the plans).
+Existing files are skipped, use `--overwrite` to replace them. All options of [ticket #2](https://github.com/mliebelt/lichess-tools/issues/2) are available now.
 
 ## Access token
 

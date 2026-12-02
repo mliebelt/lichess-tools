@@ -28,16 +28,20 @@ NDJSON = "\n".join(json.dumps(s) for s in STUDIES) + "\n"
 class FakeApi:
     """Replaces studydl.api_get and records the calls."""
 
-    def __init__(self, fail_ids=()):
+    def __init__(self, fail_ids=(), members=(), studies=STUDIES):
         self.calls = []
         self.fail_ids = set(fail_ids)
+        self.members = list(members)
+        self.body = "".join(json.dumps(s) + "\n" for s in studies).encode("utf-8")
 
     def __call__(self, path, token):
         self.calls.append(path)
         if path == "/api/account":
             return b'{"id": "me", "username": "Me"}'
         if path.startswith("/api/study/by/"):
-            return NDJSON.encode("utf-8")
+            return self.body
+        if path.split("?")[0] == "/api/study/member":
+            return "".join(json.dumps(s) + "\n" for s in self.members).encode("utf-8")
         if path.endswith(".pgn"):
             study_id = path.rsplit("/", 1)[1][:-4]
             if study_id in self.fail_ids:
@@ -325,7 +329,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(code, studydl.EXIT_OK)
         self.assertEqual(self.files(), [])
         self.assertFalse([c for c in api.calls if c.endswith(".pgn")])
-        self.assertTrue(any("match the since filter" in line for line in self.lines))
+        self.assertTrue(any("match the filter" in line for line in self.lines))
 
     def test_dry_run_with_filter_lists_only_the_matches(self):
         code, api = self.run_tool(["--dry-run", "--created-since", "2023-03-10"])
@@ -345,7 +349,219 @@ class RunTest(unittest.TestCase):
         self.assertTrue(any("No studies" in line for line in self.lines))
 
 
+# Studies the token's user is a member of (not owned). "dddddddd" is new; the
+# "aaaaaaaa" entry is a duplicate of an owned study and must not show up twice.
+MEMBERS = [
+    {"id": "dddddddd", "name": "Club study", "createdAt": 1675209600000, "updatedAt": 1697846400000},
+    {"id": "aaaaaaaa", "name": "Openings: Sicilian", "createdAt": 1673308800000, "updatedAt": 1686355200000},
+]
+
+
+class MergeStudiesTest(unittest.TestCase):
+    def test_owned_first_then_new_members(self):
+        merged = studydl.merge_studies(STUDIES, MEMBERS)
+        self.assertEqual([s["id"] for s in merged], ["aaaaaaaa", "bbbbbbbb", "cccccccc", "dddddddd"])
+
+    def test_each_id_once_even_if_members_repeat(self):
+        members = [MEMBERS[0], MEMBERS[0]]
+        merged = studydl.merge_studies(STUDIES, members)
+        self.assertEqual([s["id"] for s in merged].count("dddddddd"), 1)
+
+    def test_no_members_returns_owned(self):
+        self.assertEqual(studydl.merge_studies(STUDIES, []), STUDIES)
+
+
+class ListMemberStudiesTest(unittest.TestCase):
+    def test_calls_member_endpoint_with_token(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = NDJSON.encode("utf-8")
+        with mock.patch("urllib.request.urlopen", return_value=response) as urlopen:
+            studies = studydl.list_member_studies("secret")
+        self.assertEqual(studies, STUDIES)
+        request = urlopen.call_args[0][0]
+        self.assertEqual(request.full_url, "https://lichess.org/api/study/member")
+        self.assertEqual(request.get_header("Authorization"), "Bearer secret")
+
+    def test_empty_answer_is_no_members(self):
+        self.assertEqual(studydl.list_member_studies("tok", lambda path, token: b""), [])
+
+    def test_study_without_id_is_an_error(self):
+        with self.assertRaises(studydl.StudyDlError):
+            studydl.list_member_studies("tok", lambda path, token: b'{"name": "x"}\n')
+
+
+class MemberRunTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.out = Path(self._tmp.name) / "out"
+        self.lines = []
+
+    def run_tool(self, argv, members=MEMBERS):
+        api = FakeApi(members=members)
+        args = parse(list(argv) + ["--out", str(self.out)])
+        with contextlib.redirect_stderr(io.StringIO()):
+            code = studydl.run(args, "tok", api, input, self.lines.append)
+        return code, api
+
+    def would_save_ids(self):
+        return [line.rsplit("-", 1)[1].split(".pgn")[0] for line in self.lines if line.startswith("Would save")]
+
+    def test_without_member_no_member_call(self):
+        _, api = self.run_tool(["--dry-run"])
+        self.assertNotIn("/api/study/member", api.calls)
+        self.assertEqual(len(self.would_save_ids()), 3)
+
+    def test_member_adds_member_studies_without_duplicates(self):
+        code, api = self.run_tool(["--dry-run", "--member"])
+        self.assertEqual(code, studydl.EXIT_OK)
+        self.assertIn("/api/study/member", api.calls)
+        self.assertEqual(self.would_save_ids(), ["aaaaaaaa", "bbbbbbbb", "cccccccc", "dddddddd"])
+        self.assertTrue(any("4 studies of Me: 3 owned, 1 as member" in line for line in self.lines))
+
+    def test_member_saves_all_owned_and_member_studies(self):
+        code, _ = self.run_tool(["--member"])
+        self.assertEqual(code, studydl.EXIT_OK)
+        files = sorted(p.name for p in self.out.glob("*.pgn"))
+        self.assertEqual(len(files), 4)
+        self.assertIn(studydl.study_filename(MEMBERS[0]), files)
+
+    def test_member_with_since_filter_applies_to_both_lists(self):
+        code, _ = self.run_tool(["--dry-run", "--member", "--created-since", "2023-02-01"])
+        self.assertEqual(code, studydl.EXIT_OK)
+        # created on/after 2023-02-01: bbbbbbbb (03-10), cccccccc (05-10), dddddddd (02-01)
+        self.assertEqual(self.would_save_ids(), ["bbbbbbbb", "cccccccc", "dddddddd"])
+
+    def test_member_with_no_member_studies_keeps_owned(self):
+        code, _ = self.run_tool(["--dry-run", "--member"], members=[])
+        self.assertEqual(code, studydl.EXIT_OK)
+        self.assertEqual(len(self.would_save_ids()), 3)
+        self.assertTrue(any("3 studies of Me: 3 owned, 0 as member" in line for line in self.lines))
+
+    def test_member_only_account_with_no_studies_at_all(self):
+        def get(path, token):
+            if path == "/api/account":
+                return b'{"id": "me", "username": "Me"}'
+            return b""
+        args = parse(["--member", "--out", str(self.out)])
+        code = studydl.run(args, "tok", get, input, self.lines.append)
+        self.assertEqual(code, studydl.EXIT_OK)
+        self.assertTrue(any("No studies found for Me" in line for line in self.lines))
+
+
+TAGGED = [
+    {"id": "aaaaaaaa", "name": "Sicilian", "createdAt": 1, "updatedAt": 1, "topics": ["Sicilian", "Najdorf"]},
+    {"id": "bbbbbbbb", "name": "Endings", "createdAt": 1, "updatedAt": 1, "topics": ["Endgame"]},
+    {"id": "cccccccc", "name": "Untagged", "createdAt": 1, "updatedAt": 1, "topics": []},
+    {"id": "dddddddd", "name": "No field", "createdAt": 1, "updatedAt": 1},
+]
+
+
+class TopicFilterTest(unittest.TestCase):
+    def ids(self, all_topics=None, any_topics=None, no_topics=False):
+        studies = studydl.filter_studies(TAGGED, all_topics=all_topics,
+                                         any_topics=any_topics, no_topics=no_topics)
+        return [s["id"] for s in studies]
+
+    def test_one_topic_case_insensitive(self):
+        self.assertEqual(self.ids(all_topics=["sicilian"]), ["aaaaaaaa"])
+
+    def test_all_topics_must_all_be_present(self):
+        self.assertEqual(self.ids(all_topics=["Sicilian", "Najdorf"]), ["aaaaaaaa"])
+        self.assertEqual(self.ids(all_topics=["Sicilian", "Endgame"]), [])
+
+    def test_any_topic_needs_only_one(self):
+        self.assertEqual(self.ids(any_topics=["Sicilian", "Endgame"]), ["aaaaaaaa", "bbbbbbbb"])
+        self.assertEqual(self.ids(any_topics=["Nothing", "Najdorf"]), ["aaaaaaaa"])
+        self.assertEqual(self.ids(any_topics=["Nothing"]), [])
+
+    def test_no_filter_keeps_everything(self):
+        self.assertEqual(len(studydl.filter_studies(TAGGED)), 4)
+
+    def test_no_topic_keeps_only_studies_without_topics(self):
+        self.assertEqual(self.ids(no_topics=True), ["cccccccc", "dddddddd"])
+
+    def test_study_without_topics_field_drops_out_of_topic_filters(self):
+        self.assertNotIn("dddddddd", self.ids(all_topics=["Endgame"]))
+        self.assertNotIn("dddddddd", self.ids(any_topics=["Endgame"]))
+
+    def test_parse_topic_trims_and_checks_length(self):
+        self.assertEqual(studydl.parse_topic("  Najdorf "), "Najdorf")
+        for text in ["", " ", "x", "y" * 51]:
+            with self.subTest(text=text):
+                with self.assertRaises(argparse.ArgumentTypeError):
+                    studydl.parse_topic(text)
+
+    def test_options_are_repeatable(self):
+        args = parse(["--all-topic", "Sicilian", "--all-topic", "Najdorf",
+                      "--any-topic", "Endgame", "--any-topic", "Opening"])
+        self.assertEqual(args.all_topic, ["Sicilian", "Najdorf"])
+        self.assertEqual(args.any_topic, ["Endgame", "Opening"])
+        self.assertIsNone(parse([]).all_topic)
+        self.assertIsNone(parse([]).any_topic)
+        self.assertFalse(parse([]).no_topic)
+
+    def test_comma_separated_value_is_one_topic(self):
+        self.assertEqual(parse(["--all-topic", "A,B"]).all_topic, ["A,B"])
+
+
+class TopicRunTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.out = Path(self._tmp.name) / "out"
+        self.lines = []
+
+    def run_tool(self, argv):
+        api = FakeApi(studies=TAGGED)
+        args = parse(list(argv) + ["--out", str(self.out)])
+        with contextlib.redirect_stderr(io.StringIO()):
+            code = studydl.run(args, "tok", api, input, self.lines.append)
+        return code, api
+
+    def test_all_topic_fetches_topics_and_saves_only_matches(self):
+        code, api = self.run_tool(["--all-topic", "Endgame"])
+        self.assertEqual(code, studydl.EXIT_OK)
+        self.assertIn("/api/study/by/Me?topics=true", api.calls)
+        self.assertEqual(sorted(p.name for p in self.out.glob("*.pgn")),
+                         [studydl.study_filename(TAGGED[1])])
+
+    def test_without_topic_no_topics_query(self):
+        _, api = self.run_tool(["--dry-run"])
+        self.assertIn("/api/study/by/Me", api.calls)
+
+    def test_topic_with_member_queries_both_lists_with_topics(self):
+        code, api = self.run_tool(["--all-topic", "Endgame", "--member", "--dry-run"])
+        self.assertEqual(code, studydl.EXIT_OK)
+        self.assertIn("/api/study/member?topics=true", api.calls)
+
+    def test_any_topic_saves_the_union(self):
+        code, api = self.run_tool(["--any-topic", "Sicilian", "--any-topic", "Endgame"])
+        self.assertEqual(code, studydl.EXIT_OK)
+        self.assertEqual(sorted(p.name for p in self.out.glob("*.pgn")),
+                         sorted(studydl.study_filename(s) for s in TAGGED[:2]))
+
+    def test_no_topic_run_saves_untagged_studies(self):
+        code, api = self.run_tool(["--no-topic"])
+        self.assertIn("/api/study/by/Me?topics=true", api.calls)
+        self.assertEqual(sorted(p.name for p in self.out.glob("*.pgn")),
+                         sorted(studydl.study_filename(s) for s in TAGGED[2:]))
+
+    def test_no_match_says_so(self):
+        code, _ = self.run_tool(["--all-topic", "Nothing"])
+        self.assertEqual(code, studydl.EXIT_OK)
+        self.assertTrue(any("match the filter" in line for line in self.lines))
+
+
 class MainTest(unittest.TestCase):
+    def test_member_with_user_is_a_usage_error(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as ctx:
+            studydl.main(["--member", "--user", "Other"], environ={"LICHESS_PAT": "t"})
+        self.assertEqual(ctx.exception.code, 2)
+        self.assertIn("--member", err.getvalue())
+        self.assertIn("--user", err.getvalue())
+
     def test_missing_token_explains_how_to_set_it(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
@@ -377,7 +593,7 @@ class MainTest(unittest.TestCase):
                     studydl.main([flag], environ={})
                 self.assertEqual(ctx.exception.code, 0)
                 text = out.getvalue()
-                for expected in ("--user", "--out", "--interactive", "--dry-run",
+                for expected in ("--user", "--member", "--all-topic", "--any-topic", "--no-topic", "--out", "--interactive", "--dry-run",
                                  "--overwrite", "--created-since", "--changed-since",
                                  "examples:", "LICHESS_PAT", "study:read"):
                     self.assertIn(expected, text)

@@ -14,7 +14,9 @@
 #
 # Usage:
 #   ./lila-api.sh list <username>          GET /api/study/by/<username>     (NDJSON per study)
-#   ./lila-api.sh member                   GET /api/study/member            (new endpoint: only local!)
+#   ./lila-api.sh member                   GET /api/study/member            (our endpoint, PR lila#22653 merged
+#                             2026-11-27; on prod once lichess deploys it - 404 means "not deployed yet",
+#                             401 without token means "deployed")
 #   ./lila-api.sh pgn <studyId>            GET /api/study/<studyId>.pgn     (first lines only)
 #   ./lila-api.sh raw <METHOD> <path>      anything else, e.g.: raw GET /api/user/<username>
 #   ./lila-api.sh whoami                   GET /api/user/me                 (shows WHICH token is used)
@@ -51,6 +53,7 @@ esac
 call() {  # call <METHOD> <path> [pipe-filter]
   local method="$1" path="$2" filter="${3:-}"
   local args=(-sS -o /tmp/lila-api-body -w "HTTP %{http_code} (%{time_total}s)\n" -X "$method")
+  rm -f /tmp/lila-api-body   # else a failed connection would print the PREVIOUS call's body
   [ -n "$TOKEN" ] && args+=(-H "Authorization: Bearer $TOKEN")
   local tokLabel="none"; [ -n "$TOKEN" ] && tokLabel="set"
   # shellcheck disable=SC2086

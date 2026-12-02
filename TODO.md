@@ -77,7 +77,7 @@ member of many private studies of A and of others:
 8. [x] Look at the Lichess server code (Scala, repo `lila`) to implement the request as a pull request → started
        2026-11-25 as ticket #3 ([plans/3-lila-member-endpoint.md](plans/3-lila-member-endpoint.md), clone at
        `~/priv/dev/lila`).
-9. [ ] Tokens: the token for the tools has more scopes than `study:read`. This is accepted for now (later features will
+9. [x] Tokens: the token for the tools has more scopes than `study:read`. This is accepted for now (later features will
        need broader scopes).
 10. [ ] Bugs found in a code review of `studydl.py` and the tests (each verified against the code): the network exception
        `IncompleteRead` is not caught (traceback, remaining studies never tried), the write is not atomic (a partial file is
@@ -85,12 +85,14 @@ member of many private studies of A and of others:
        bytes, wrong record types in the study list give a traceback, `~` in `--out` is not expanded, NDJSON is split at
        Unicode line separators, `errors="replace"` turns non-ASCII names into `?` on Windows consoles, dead code at the
        end of `api_get`. Make GitHub tickets (one by one) from this list.
-11. [ ] Decide whether to rename `Claude.md` to `CLAUDE.md`: Claude Code loads only `CLAUDE.md` automatically (on Linux the
+11. [x] Decide whether to rename `Claude.md` to `CLAUDE.md`: Claude Code loads only `CLAUDE.md` automatically (on Linux the
        name is case-sensitive), so today the rules have to be read explicitly.
 
 ## Ideas for later (no tickets yet)
 
-* Topic filter: still blocked on Lichess (see findings). Type "studies I contribute to": no longer blocked, upstream
-  endpoint agreed 2026-11-25 (ticket #3); `--member` waits until it is merged and deployed.
+* Topic filter: still blocked on Lichess (see findings). Type "studies I contribute to": done as `--member`
+  (lila PR #22653 merged 2026-11-27; plan: plans/3-member-studies-tool.md).
 * `--update`: download only studies changed since the local file (`Last-Modified`).
 * `--id`: save studies by id (works for studies of other owners that the token can see).
+* Define pattern for saving studies (for the filename).
+* How to keep the topics of the studies when exporting them to a file. Topics are lost then, and may be helpful later. We should think about different options: Have them as comment in the file (by a line-end comment then e.g.); have them added in some syntax to the filenames

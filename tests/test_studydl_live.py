@@ -74,6 +74,34 @@ class LiveTest(unittest.TestCase):
         self.assertEqual(len(sizes), 1)
         self.assertGreater(sizes[0], 0)
 
+    def test_member_studies_do_not_overlap_owned(self):
+        # The account may have no memberships at all: an empty list is fine too.
+        members = studydl.list_member_studies(TOKEN, self.get)
+        owned_ids = {study["id"] for study in self.studies}
+        self.assertFalse(owned_ids & {study["id"] for study in members})
+
+    def test_member_option_dry_run(self):
+        # --member cannot be combined with --user, so the account is not passed explicitly here.
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(out):
+            code = studydl.main(
+                ["--member", "--dry-run", "--out", tmp],
+                get=self.get,
+                environ={"LICHESS_PAT": TOKEN},
+            )
+            files = list(Path(tmp).glob("*.pgn"))
+        self.assertEqual(code, studydl.EXIT_OK)
+        self.assertEqual(files, [])
+        self.assertIn("owned", out.getvalue())
+
+    def test_topics_answer_has_a_topic_list_per_study(self):
+        # ?topics=true is only asked for when a topic option is used; check the real answer shape.
+        studies = studydl.list_studies(self.username, TOKEN, self.get, with_topics=True)
+        self.assertEqual(len(studies), len(self.studies))
+        for study in studies:
+            self.assertIsInstance(study.get("topics"), list)
+            self.assertTrue(all(isinstance(topic, str) for topic in study["topics"]))
+
     def test_invalid_token_is_reported(self):
         with self.assertRaises(studydl.StudyDlError) as ctx:
             studydl.get_account_username("lip_invalid_token_for_test")

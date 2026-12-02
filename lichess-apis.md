@@ -9,6 +9,7 @@ Each endpoint appears once. Add new endpoints here first; tools and plans refer 
 |---|---|---|
 | Account | `GET /api/account` | `accountMe` |
 | Studies | `GET /api/study/by/{username}` | `studyListMetadata` |
+| Studies | `GET /api/study/member` | (not in the official spec yet, see below) |
 | Studies | `GET /api/study/{studyId}.pgn` | `studyAllChaptersPgn` |
 | Studies | `HEAD /api/study/{studyId}.pgn` | `studyAllChaptersHead` |
 
@@ -853,6 +854,9 @@ Studies are streamed as [ndjson](#description/streaming-with-nd-json).
 - **`username` (required)**: `string`
 
   The user whose studies we list
+- **`topics` (query, optional)**: `boolean`, default `false`
+
+  Include the list of topics for each study (added as `topics`, an array of strings, to each study)
 
 ## Responses
 
@@ -897,6 +901,24 @@ schema: `StudyMetadata`
 - `StudyMetadata` — shown above.
 
 ----
+
+# List studies I am a member of
+
+- **Method:** `GET`
+- **Path:** `/api/study/member`
+- **Operation ID:** not in the official spec yet (checked 2026-11-28, `https://lichess.org/api/openapi.yaml`)
+- **Source:** lila pull request https://github.com/lichess-org/lila/pull/22653 (merged 2026-11-27), request
+  https://github.com/lichess-org/lila/issues/22625
+
+Get metadata (name and dates) of the studies the token's user is a member of and does **not** own. Owned studies are
+left out, as in the "Studies I contribute to" tab of the website. The answer format is the same as for
+`/api/study/by/{username}`: `application/x-ndjson`, one `StudyMetadata` object per line (`id`, `name`, `createdAt`,
+`updatedAt`; `?topics=true` as there).
+
+## Authentication
+
+Required. A request without token answers `401 Missing authorization header`. The scope is `study:read`. There is no
+username in the path: the endpoint always answers for the token's user.
 
 # Export all chapters
 
