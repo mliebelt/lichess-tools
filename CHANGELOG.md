@@ -14,6 +14,7 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 * [#6](https://github.com/mliebelt/lichess-tools/issues/6) PGN files are written atomically: first to `<name>.pgn.part`, then renamed. A run that stops in the middle (disk full, Ctrl+C) leaves no half-written file that later runs would skip.
 * [#8](https://github.com/mliebelt/lichess-tools/issues/8) The study name in the file name is cut at 80 characters and at 200 bytes (UTF-8), so names with emoji or other 4-byte characters no longer fail with "File name too long".
+* [#12](https://github.com/mliebelt/lichess-tools/issues/12) Output redirected to a file or a pipe is written in UTF-8, so study names in other scripts are no longer shown as `?` on Windows. The console keeps its encoding.
 * [#19](https://github.com/mliebelt/lichess-tools/issues/19) After a timeout (no answer from Lichess in time) a request is tried once more after 5 seconds, instead of failing at once. Other network errors are not retried.
 
 ## [0.1.0](https://github.com/mliebelt/lichess-tools/releases/tag/v0.1.0) 26-12-03

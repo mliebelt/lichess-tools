@@ -6,6 +6,8 @@ import csv
 import http.client
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -843,6 +845,39 @@ class ListRunTest(unittest.TestCase):
         data = json.loads(buffer.getvalue().decode("utf-8"))
         self.assertEqual(data[0]["name"], 'Sicilian; "Najdorf", Ä|ö')  # UTF-8 even on an ASCII console
         self.assertIn("Found 2 studies", stderr.getvalue())
+
+
+class OutputEncodingTest(unittest.TestCase):
+    """#12: redirected output is UTF-8, also where the system encoding cannot show the names."""
+
+    SCRIPT = (
+        "import sys; sys.path.insert(0, sys.argv[1]); import studydl; "
+        "studydl.configure_output_streams(); "
+        "print('\\u00c4\\u4e2d'); print('\\u00c4\\u4e2d', file=sys.stderr)"
+    )
+
+    def test_redirected_output_is_utf8(self):
+        # PYTHONIOENCODING=ascii stands in for a pipe on Windows (cp1252): it cannot show
+        # these characters. PYTHONUTF8=0, because CI sets PYTHONUTF8=1 for all jobs.
+        env = dict(os.environ, PYTHONIOENCODING="ascii", PYTHONUTF8="0")
+        folder = str(Path(studydl.__file__).resolve().parent)
+        result = subprocess.run([sys.executable, "-c", self.SCRIPT, folder],
+                                capture_output=True, env=env, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.decode("utf-8").strip(), "\u00c4\u4e2d")
+        self.assertEqual(result.stderr.decode("utf-8").strip(), "\u00c4\u4e2d")
+
+    def test_console_keeps_its_encoding(self):
+        console = mock.Mock()
+        console.isatty.return_value = True
+        studydl.configure_output_streams([console])
+        console.reconfigure.assert_called_once_with(errors="replace")
+
+    def test_redirected_stream_gets_utf8(self):
+        stream = mock.Mock()
+        stream.isatty.return_value = False
+        studydl.configure_output_streams([stream])
+        stream.reconfigure.assert_called_once_with(encoding="utf-8", errors="replace")
 
 
 class MainTest(unittest.TestCase):
