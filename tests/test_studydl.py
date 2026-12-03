@@ -153,7 +153,7 @@ class NdjsonTest(unittest.TestCase):
         for line in (b'42\n', b'"id name"\n', b'["id", "name"]\n', b'null\n'):
             with self.subTest(line=line):
                 with self.assertRaises(studydl.StudyDlError):
-                    studydl.list_studies("me", "tok", lambda path, token: line)
+                    studydl.list_studies("me", "tok", lambda path, token, line=line: line)
 
 
 class HttpErrorTest(unittest.TestCase):
