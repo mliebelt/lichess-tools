@@ -11,6 +11,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+* [#19](https://github.com/mliebelt/lichess-tools/issues/19) After a timeout (no answer from Lichess in time) a request is tried once more after 5 seconds, instead of failing at once. Other network errors are not retried.
+
 ## [0.1.0](https://github.com/mliebelt/lichess-tools/releases/tag/v0.1.0) 26-12-03
 
 First release. It contains one tool, `studydl.py`, and needs only Python (3.10 or newer, no other packages) and a Lichess access token with the scope `study:read` in the environment variable `LICHESS_PAT`.
