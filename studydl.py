@@ -740,8 +740,27 @@ def main(argv=None, get=api_get, input_fn=input, environ=None):
         return EXIT_FAILED
 
 
-if __name__ == "__main__":
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
+def configure_output_streams(streams=None):
+    """Make the output readable for every study name.
+
+    Output that goes to a file or a pipe (not a console) is written in UTF-8: on Windows it
+    would otherwise use the ANSI code page (for example cp1252), and names in other scripts
+    would become "?". A console keeps its encoding (Python shows Unicode there), and a
+    character it cannot show is replaced instead of ending the program.
+    """
+    for stream in (sys.stdout, sys.stderr) if streams is None else streams:
+        if not hasattr(stream, "reconfigure"):
+            continue
+        try:
+            console = stream.isatty()
+        except (OSError, ValueError):
+            console = False
+        if console:
             stream.reconfigure(errors="replace")
+        else:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+if __name__ == "__main__":
+    configure_output_streams()
     sys.exit(main())
