@@ -223,3 +223,9 @@ __marimo__/
 .streamlit/secrets.toml
 .claude/
 studies/
+
+# Lists of "studydl.py --list" saved directly in the repository folder (they contain your study titles).
+# The place for them is the folder reports/, see reports/.gitignore.
+studies.csv
+studies.md
+studies.json

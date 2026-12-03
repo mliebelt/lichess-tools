@@ -36,9 +36,9 @@ python studydl.py --member                          # your own studies plus thos
 python studydl.py --all-topic Sicilian -n           # only studies with that topic (repeat --all-topic for more, all must match)
 python studydl.py --any-topic Sicilian --any-topic Najdorf -n   # studies with at least one of the topics
 python studydl.py --no-topic -n                  # only studies without any topic
-python studydl.py --list > studies.csv              # list as CSV (separator ;, for Excel), save nothing
+python studydl.py --list > reports/studies.csv      # list as CSV (separator ;, for Excel), save nothing
 python studydl.py --list markdown --member          # the list as a Markdown table, with member studies
-python studydl.py --list json > studies.json        # the list as JSON
+python studydl.py --list json > reports/studies.json   # the list as JSON
 python studydl.py --help                            # all options with examples
 python studydl.py --version                         # show the version
 ```
@@ -48,6 +48,24 @@ python studydl.py --version                         # show the version
 as for saving.
 
 Existing files are skipped, use `--overwrite` to replace them. All options of [ticket #2](https://github.com/mliebelt/lichess-tools/issues/2) are available now.
+
+#### What is saved where
+
+| What | Where | In git? |
+|---|---|---|
+| PGN files of the studies | `studies/` (default of `--out`), or the folder given with `--out` | no, `studies/` is ignored |
+| Lists of `--list` | standard output; save them with `>` into `reports/` | no, the folder is in the repository, its content is ignored (`reports/.gitignore`) |
+
+The lists and the PGN files contain your study titles. In these places git ignores them, so they cannot be committed
+by accident; this is also true for lists saved directly in the repository folder as `studies.csv`, `studies.md` or
+`studies.json`. A different `--out` folder inside the repository is not protected. Example:
+
+```
+python studydl.py --list > reports/studies.csv                 # all your studies, open it in Excel or LibreOffice
+python studydl.py --list markdown --member > reports/studies.md   # with the studies you are a member of
+```
+
+On Windows (cmd) write the path with a backslash: `python studydl.py --list > reports\studies.csv`.
 
 ## Access token
 

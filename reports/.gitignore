@@ -1,0 +1,4 @@
+# Everything in this folder stays local: the lists of "studydl.py --list" contain your study titles.
+# Only this file is committed, so that the folder exists in every clone.
+*
+!.gitignore
