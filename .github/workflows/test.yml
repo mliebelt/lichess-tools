@@ -1,8 +1,12 @@
 name: tests
 
 on:
+  # As in the pgn repositories: a pull request is tested, main again after the merge.
+  # Pushes to other branches start no run (before, each pull request ran twice).
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
