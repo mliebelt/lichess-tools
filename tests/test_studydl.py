@@ -124,6 +124,12 @@ class NdjsonTest(unittest.TestCase):
         with self.assertRaises(studydl.StudyDlError):
             studydl.list_studies("me", "tok", get)
 
+    def test_list_studies_rejects_records_that_are_no_objects(self):
+        for line in (b'42\n', b'"id name"\n', b'["id", "name"]\n', b'null\n'):
+            with self.subTest(line=line):
+                with self.assertRaises(studydl.StudyDlError):
+                    studydl.list_studies("me", "tok", lambda path, token: line)
+
 
 class HttpErrorTest(unittest.TestCase):
     def test_messages(self):

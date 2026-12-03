@@ -196,7 +196,7 @@ def _with_topics_query(path, with_topics):
 
 def _check_studies(studies):
     for study in studies:
-        if "id" not in study or "name" not in study:
+        if not isinstance(study, dict) or "id" not in study or "name" not in study:
             raise StudyDlError("Unexpected answer from Lichess: a study has no id or name.")
     return studies
 
