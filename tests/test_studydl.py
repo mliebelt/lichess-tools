@@ -171,8 +171,9 @@ class HttpErrorTest(unittest.TestCase):
         effects = [self._http_error(429)] * (studydl.MAX_RETRIES + 1)
         with mock.patch("urllib.request.urlopen", side_effect=effects), \
                 mock.patch("time.sleep"), contextlib.redirect_stderr(io.StringIO()):
-            with self.assertRaises(studydl.StudyDlError):
+            with self.assertRaises(studydl.StudyDlError) as ctx:
                 studydl.api_get("/p", "tok")
+        self.assertIn("still rate limiting", str(ctx.exception))
 
 
 class SinceDateTest(unittest.TestCase):

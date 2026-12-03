@@ -107,7 +107,9 @@ def api_get(path, token):
             with urllib.request.urlopen(request, timeout=60) as response:
                 return response.read()
         except urllib.error.HTTPError as err:
-            if err.code == 429 and attempt < MAX_RETRIES:
+            if err.code == 429:
+                if attempt == MAX_RETRIES:
+                    break  # give up with the message after the loop
                 print(
                     "Lichess asks to slow down (HTTP 429). Waiting {} seconds ...".format(
                         RATE_LIMIT_WAIT_SECONDS
