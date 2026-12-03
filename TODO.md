@@ -79,12 +79,10 @@ member of many private studies of A and of others:
        `~/priv/dev/lila`).
 9. [x] Tokens: the token for the tools has more scopes than `study:read`. This is accepted for now (later features will
        need broader scopes).
-10. [ ] Bugs found in a code review of `studydl.py` and the tests (each verified against the code): the network exception
-       `IncompleteRead` is not caught (traceback, remaining studies never tried), the write is not atomic (a partial file is
-       skipped by later runs), `--dry-run` says "Would save" for files that exist, the filename limit counts characters, not
-       bytes, wrong record types in the study list give a traceback, `~` in `--out` is not expanded, NDJSON is split at
-       Unicode line separators, `errors="replace"` turns non-ASCII names into `?` on Windows consoles, dead code at the
-       end of `api_get`. Make GitHub tickets (one by one) from this list.
+10. [x] Bugs found in a code review of `studydl.py` and the tests: tickets #5 to #13 (2026-12-03). Fixed right away:
+       #5 (`IncompleteRead`), #7 (`--dry-run` and existing files), #9 (record types), #10 (`~` in `--out`), #11
+       (Unicode line separators), #13 (dead code in `api_get`). Still open: #6 (atomic write), #8 (filename limit in
+       bytes), #12 (`?` on Windows consoles, needs a test on Windows).
 11. [x] Decide whether to rename `Claude.md` to `CLAUDE.md`: Claude Code loads only `CLAUDE.md` automatically (on Linux the
        name is case-sensitive), so today the rules have to be read explicitly.
 
