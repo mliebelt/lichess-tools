@@ -520,12 +520,13 @@ def run(args, token, get=api_get, input_fn=input, output=print):
     saved = skipped = failed = 0
     for study in studies:
         target = out_dir / study_filename(study)
+        if target.exists() and not args.overwrite:
+            output("{} (exists): {}".format("Would skip" if args.dry_run else "Skipped", target))
+            skipped += 1
+            continue
         if args.dry_run:
             output("Would save {}".format(target))
-            continue
-        if target.exists() and not args.overwrite:
-            output("Skipped (exists): {}".format(target))
-            skipped += 1
+            saved += 1
             continue
         try:
             pgn = download_study(study["id"], token, get)
@@ -543,7 +544,7 @@ def run(args, token, get=api_get, input_fn=input, output=print):
         saved += 1
 
     if args.dry_run:
-        output("Dry run: {} studies would be considered, nothing written.".format(len(studies)))
+        output("Dry run: {} would be saved, {} skipped, nothing written.".format(saved, skipped))
         return EXIT_OK
     output("Done: {} saved, {} skipped, {} failed.".format(saved, skipped, failed))
     return EXIT_FAILED if failed else EXIT_OK

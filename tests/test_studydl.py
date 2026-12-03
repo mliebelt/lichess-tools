@@ -307,6 +307,19 @@ class RunTest(unittest.TestCase):
         self.assertFalse([c for c in api.calls if c.endswith(".pgn")])
         self.assertTrue(any("Would save" in line for line in self.lines))
 
+    def test_dry_run_shows_existing_files_as_skipped(self):
+        self.out.mkdir()
+        existing = self.out / studydl.study_filename(STUDIES[1])
+        existing.write_text("old")
+        self.run_tool(["--dry-run"])
+        self.assertIn("Would skip (exists): {}".format(existing), self.lines)
+        self.assertEqual(sum(line.startswith("Would save") for line in self.lines), 2)
+        self.assertIn("Dry run: 2 would be saved, 1 skipped, nothing written.", self.lines)
+        self.lines.clear()
+        self.run_tool(["--dry-run", "--overwrite"])
+        self.assertEqual(sum(line.startswith("Would save") for line in self.lines), 3)
+        self.assertEqual(existing.read_text(), "old")
+
     def test_tilde_in_out_is_expanded(self):
         home = Path(self._tmp.name) / "home"
         args = parse(["--out=~/studies"])
