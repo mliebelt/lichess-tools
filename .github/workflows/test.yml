@@ -34,3 +34,15 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run unit and (if a token is available) live tests
         run: python -m unittest discover -s tests -v
+
+  lint:
+    # Runs once (Linux, newest Python); the rules are in ruff.toml. The ruff version is
+    # pinned so that a new release cannot break CI unexpectedly; update it on purpose.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - run: pip install ruff==0.17.6
+      - run: ruff check --output-format=github .

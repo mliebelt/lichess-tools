@@ -129,9 +129,9 @@ def api_get(path, token):
         except urllib.error.HTTPError as err:
             err.close()  # it holds the connection; only the status code is used
             if err.code != 429:
-                raise StudyDlError(describe_http_error(err.code, path))
+                raise StudyDlError(describe_http_error(err.code, path)) from err
             if rate_limited == MAX_RETRIES:
-                raise StudyDlError("Lichess is still rate limiting us. Try again later.")
+                raise StudyDlError("Lichess is still rate limiting us. Try again later.") from err
             rate_limited += 1
             print(
                 "Lichess asks to slow down (HTTP 429). Waiting {} seconds ...".format(
@@ -157,8 +157,8 @@ def api_get(path, token):
                     "Cannot reach Lichess ({}). Check your internet connection.".format(
                         err.reason
                     )
-                )
-            raise StudyDlError("Network problem while calling Lichess: {}".format(err))
+                ) from err
+            raise StudyDlError("Network problem while calling Lichess: {}".format(err)) from err
 
 
 def _is_timeout(err):
@@ -193,8 +193,8 @@ def get_account_username(token, get=api_get):
     try:
         data = json.loads(get("/api/account", token).decode("utf-8"))
         return data["username"]
-    except (ValueError, KeyError, TypeError):
-        raise StudyDlError("Unexpected answer from /api/account: no user name found.")
+    except (ValueError, KeyError, TypeError) as err:
+        raise StudyDlError("Unexpected answer from /api/account: no user name found.") from err
 
 
 def parse_ndjson(text):
@@ -208,8 +208,8 @@ def parse_ndjson(text):
             continue
         try:
             result.append(json.loads(line))
-        except ValueError:
-            raise StudyDlError("Cannot read line {} of the Lichess answer.".format(number))
+        except ValueError as err:
+            raise StudyDlError("Cannot read line {} of the Lichess answer.".format(number)) from err
     return result
 
 

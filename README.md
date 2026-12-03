@@ -86,6 +86,7 @@ Never commit the token.
 ```
 python -m unittest discover -s tests       # unit tests; live tests are skipped without LICHESS_PAT
 LICHESS_PAT=lip_xxxxxxxx python -m unittest discover -s tests   # including tests against Lichess
+uvx ruff check .                           # lint check as in CI (rules in ruff.toml), or: pip install ruff
 ```
 
 The Lichess API facts used by the tools are collected in [lichess-apis.md](lichess-apis.md), the plan per ticket is in
