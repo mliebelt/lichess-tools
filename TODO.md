@@ -6,7 +6,7 @@ Last updated: 2026-11-25.
 
 * Repository is connected to GitHub (`origin`, branch `main`, tracking is set up).
 * Ticket #1 (save studies) is done: `studydl.py` with unit tests and live tests, CI runs on Linux, Windows and Mac
-  (Python 3.10 and 3.13) and is green. The `LICHESS_PAT` secret lives in the GitHub environment `test`.
+  (Python 3.11 and the newest stable version, `3.x`) and is green. The `LICHESS_PAT` secret lives in the GitHub environment `test`.
 * `studies/` (default output folder of `studydl.py`) is in `.gitignore`.
 * Plans: [plans/1-save-studies.md](plans/1-save-studies.md). API facts: [lichess-apis.md](lichess-apis.md).
 * Ticket #2 (filter studies by additional parameters): https://github.com/mliebelt/lichess-tools/issues/2.
