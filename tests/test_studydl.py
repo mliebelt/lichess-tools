@@ -307,6 +307,15 @@ class RunTest(unittest.TestCase):
         self.assertFalse([c for c in api.calls if c.endswith(".pgn")])
         self.assertTrue(any("Would save" in line for line in self.lines))
 
+    def test_tilde_in_out_is_expanded(self):
+        home = Path(self._tmp.name) / "home"
+        args = parse(["--out=~/studies"])
+        with mock.patch.dict("os.environ", {"HOME": str(home), "USERPROFILE": str(home)}), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = studydl.run(args, "tok", FakeApi(), input, self.lines.append)
+        self.assertEqual(code, studydl.EXIT_OK)
+        self.assertEqual(len(list((home / "studies").glob("*.pgn"))), 3)
+
     def test_interactive_selection(self):
         code, _ = self.run_tool(["-i"], inputs=["1,3"])
         self.assertEqual(code, studydl.EXIT_OK)

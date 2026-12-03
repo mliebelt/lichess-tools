@@ -516,7 +516,7 @@ def run(args, token, get=api_get, input_fn=input, output=print):
         for number, study in enumerate(studies, start=1):
             output(format_study_line(number, width, study))
 
-    out_dir = Path(args.out)
+    out_dir = Path(args.out).expanduser()  # the shell does not expand --out=~/x
     saved = skipped = failed = 0
     for study in studies:
         target = out_dir / study_filename(study)
