@@ -6,6 +6,7 @@ lichess-apis.md for the API endpoints used.
 """
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -125,7 +126,8 @@ def api_get(path, token):
                     err.reason
                 )
             )
-        except OSError as err:  # timeouts and broken connections
+        except (OSError, http.client.HTTPException) as err:
+            # timeouts and broken connections; IncompleteRead is no OSError
             raise StudyDlError("Network problem while calling Lichess: {}".format(err))
     raise StudyDlError("Lichess is still rate limiting us. Try again later.")
 

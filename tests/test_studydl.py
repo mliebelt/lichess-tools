@@ -2,6 +2,7 @@
 
 import argparse
 import contextlib
+import http.client
 import io
 import json
 import sys
@@ -174,6 +175,14 @@ class HttpErrorTest(unittest.TestCase):
             with self.assertRaises(studydl.StudyDlError) as ctx:
                 studydl.api_get("/p", "tok")
         self.assertIn("still rate limiting", str(ctx.exception))
+
+    def test_api_get_incomplete_read(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"[Ev", 100)
+        with mock.patch("urllib.request.urlopen", return_value=response):
+            with self.assertRaises(studydl.StudyDlError) as ctx:
+                studydl.api_get("/p", "tok")
+        self.assertIn("Network problem", str(ctx.exception))
 
 
 class SinceDateTest(unittest.TestCase):
