@@ -587,6 +587,29 @@ def build_parser():
     return parser
 
 
+def write_atomically(target, data):
+    """Write data so that target is either complete or unchanged, never half written.
+
+    The bytes go to "<target>.part" first and are flushed to the disk, then the file is
+    renamed (os.replace is atomic on Linux, Mac and Windows). If anything fails, also
+    Ctrl+C, the .part file is removed and an existing target keeps its old content.
+    A .part file left over from a crash is simply overwritten.
+    """
+    part = target.with_name(target.name + ".part")
+    try:
+        with open(part, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(part, target)
+    except BaseException:
+        try:
+            part.unlink()
+        except OSError:
+            pass
+        raise
+
+
 def run(args, token, get=api_get, input_fn=input, output=print, write_list=write_stdout_utf8):
     """Do the work. Returns the exit code. Raises StudyDlError on fatal problems."""
     username = args.user or get_account_username(token, get)
@@ -649,7 +672,7 @@ def run(args, token, get=api_get, input_fn=input, output=print, write_list=write
         try:
             pgn = download_study(study["id"], token, get)
             out_dir.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(pgn)
+            write_atomically(target, pgn)
         except StudyDlError as err:
             print("Failed {} ({}): {}".format(study["id"], study["name"], err), file=sys.stderr)
             failed += 1

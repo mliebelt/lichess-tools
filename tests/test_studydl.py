@@ -448,6 +448,64 @@ MEMBERS = [
 ]
 
 
+class AtomicWriteTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.out = Path(self._tmp.name) / "out"
+        self.lines = []
+
+    def run_tool(self, argv):
+        args = parse(list(argv) + ["--out", str(self.out)])
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            code = studydl.run(args, "tok", FakeApi(), None, self.lines.append)
+        return code, err.getvalue()
+
+    def part_files(self):
+        return list(self.out.glob("*.part"))
+
+    def test_normal_save_leaves_no_part_file(self):
+        self.run_tool([])
+        self.assertEqual(len(list(self.out.glob("*.pgn"))), 3)
+        self.assertEqual(self.part_files(), [])
+
+    def test_failed_write_leaves_nothing_and_is_reported(self):
+        with mock.patch("os.replace", side_effect=OSError("disk full")):
+            code, err = self.run_tool([])
+        self.assertEqual(code, studydl.EXIT_FAILED)
+        self.assertEqual(list(self.out.glob("*.pgn")), [])
+        self.assertEqual(self.part_files(), [])
+        self.assertIn("disk full", err)
+        # The next run saves the studies: nothing half written is skipped as "exists".
+        self.lines.clear()
+        self.run_tool([])
+        self.assertEqual(len(list(self.out.glob("*.pgn"))), 3)
+
+    def test_failed_overwrite_keeps_old_content(self):
+        self.run_tool([])
+        target = self.out / studydl.study_filename(STUDIES[0])
+        target.write_text("old")
+        with mock.patch("os.replace", side_effect=OSError("disk full")):
+            self.run_tool(["--overwrite"])
+        self.assertEqual(target.read_text(), "old")
+        self.assertEqual(self.part_files(), [])
+
+    def test_interrupt_removes_part_file(self):
+        target = Path(self._tmp.name) / "a.pgn"
+        with mock.patch("os.replace", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                studydl.write_atomically(target, b"data")
+        self.assertEqual(list(Path(self._tmp.name).iterdir()), [])
+
+    def test_part_file_from_a_crash_is_overwritten(self):
+        self.out.mkdir()
+        target = self.out / studydl.study_filename(STUDIES[0])
+        target.with_name(target.name + ".part").write_text("half")
+        self.run_tool([])
+        self.assertIn("1. e4", target.read_text())
+        self.assertEqual(self.part_files(), [])
+
+
 class MergeStudiesTest(unittest.TestCase):
     def test_owned_first_then_new_members(self):
         merged = studydl.merge_studies(STUDIES, MEMBERS)
