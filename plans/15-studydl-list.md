@@ -1,7 +1,6 @@
-# studydl: `--list` instead of saving
+# #15 studydl: `--list` instead of saving
 
-Status: decided by the owner (2026-11-28), not implemented yet. There is no GitHub ticket for this yet. The name
-follows the owner's request, not the `<NR>-<title>.md` rule, because no issue number exists.
+Ticket: #15. Status: decided by the owner (2026-11-28), implemented 2026-12-03.
 
 ## Goal
 

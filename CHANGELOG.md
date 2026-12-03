@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
+* [#15](https://github.com/mliebelt/lichess-tools/issues/15) `--list` shows the studies instead of saving them: as CSV (default, separator `;`, with byte order mark for Excel), `--list markdown` or `--list json`, with the columns `id`, `name`, `created`, `updated` (UTC), `topics`, `source` (`owned` / `member`) and `url`. The filters apply to the list. The messages go to standard error.
+
 ### Fixed
 
 ## [0.1.0](https://github.com/mliebelt/lichess-tools/releases/tag/v0.1.0) 26-12-03

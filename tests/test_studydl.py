@@ -2,6 +2,7 @@
 
 import argparse
 import contextlib
+import csv
 import http.client
 import io
 import json
@@ -601,6 +602,131 @@ class TopicRunTest(unittest.TestCase):
         code, _ = self.run_tool(["--all-topic", "Nothing"])
         self.assertEqual(code, studydl.EXIT_OK)
         self.assertTrue(any("match the filter" in line for line in self.lines))
+
+
+LIST_STUDIES = [
+    {"id": "aaaaaaaa", "name": 'Sicilian; "Najdorf", Ä|ö', "createdAt": 1673308800000,
+     "updatedAt": 1686355200000, "topics": ["Sicilian", "Najdorf"]},
+    {"id": "bbbbbbbb", "name": "Endgames", "createdAt": 1678406400000, "updatedAt": 1691625600000},
+]
+
+
+class ListFormatTest(unittest.TestCase):
+    def setUp(self):
+        self.records = studydl.list_records(LIST_STUDIES, owned_ids={"aaaaaaaa"})
+
+    def test_records(self):
+        first, second = self.records
+        self.assertEqual(first["created"], "2023-01-10T00:00:00Z")
+        self.assertEqual(first["updated"], "2023-06-10T00:00:00Z")
+        self.assertEqual(first["topics"], ["Sicilian", "Najdorf"])
+        self.assertEqual(first["source"], "owned")
+        self.assertEqual(first["url"], "https://lichess.org/study/aaaaaaaa")
+        self.assertEqual(second["topics"], [])
+        self.assertEqual(second["source"], "member")
+
+    def test_iso_date_missing(self):
+        self.assertEqual(studydl.format_iso(None), "")
+        self.assertEqual(studydl.format_iso(True), "")
+
+    def test_csv(self):
+        text = studydl.format_list(self.records, "csv")
+        self.assertTrue(text.startswith("\ufeffid;name;created;updated;topics;source;url\r\n"))
+        rows = list(csv.reader(io.StringIO(text[1:], newline=""), delimiter=";"))
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[1], ["aaaaaaaa", 'Sicilian; "Najdorf", Ä|ö', "2023-01-10T00:00:00Z",
+                                   "2023-06-10T00:00:00Z", "Sicilian, Najdorf", "owned",
+                                   "https://lichess.org/study/aaaaaaaa"])
+        self.assertIn('"Sicilian; ""Najdorf"", Ä|ö"', text)  # quoted, quotes doubled
+
+    def test_markdown(self):
+        lines = studydl.format_list(self.records, "markdown").splitlines()
+        self.assertEqual(lines[0], "| id | name | created | updated | topics | source | url |")
+        self.assertEqual(lines[1], "|---|---|---|---|---|---|---|")
+        self.assertEqual(len(lines), 4)
+        self.assertIn('| Sicilian; "Najdorf", Ä\\|ö |', lines[2])
+
+    def test_markdown_line_break_in_name(self):
+        records = studydl.list_records([{"id": "x", "name": "a\r\nb"}], owned_ids=set())
+        self.assertIn("| a b |", studydl.format_list(records, "markdown"))
+
+    def test_json(self):
+        data = json.loads(studydl.format_list(self.records, "json"))
+        self.assertEqual(data, self.records)
+        self.assertEqual(data[0]["name"], 'Sicilian; "Najdorf", Ä|ö')
+
+    def test_empty(self):
+        self.assertEqual(studydl.format_list([], "csv"),
+                         "\ufeffid;name;created;updated;topics;source;url\r\n")
+        self.assertEqual(len(studydl.format_list([], "markdown").splitlines()), 2)
+        self.assertEqual(studydl.format_list([], "json"), "[]\n")
+
+
+class ListRunTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.out = Path(self._tmp.name) / "out"
+        self.lines = []
+        self.written = []
+
+    def run_tool(self, argv, api=None):
+        api = api or FakeApi(studies=LIST_STUDIES[:1], members=LIST_STUDIES[1:])
+        args = parse(list(argv) + ["--out", str(self.out)])
+        code = studydl.run(args, "tok", api, None, self.lines.append, self.written.append)
+        return code, api
+
+    def test_list_saves_nothing_and_fetches_topics(self):
+        code, api = self.run_tool(["--list"])
+        self.assertEqual(code, studydl.EXIT_OK)
+        self.assertFalse(self.out.exists())
+        self.assertFalse([c for c in api.calls if c.endswith(".pgn")])
+        self.assertIn("/api/study/by/Me?topics=true", api.calls)
+        self.assertEqual(len(self.written), 1)
+        self.assertTrue(self.written[0].startswith("\ufeffid;name;"))
+
+    def test_list_json_with_member(self):
+        self.run_tool(["--list", "json", "--member"])
+        data = json.loads(self.written[0])
+        self.assertEqual([(d["id"], d["source"]) for d in data],
+                         [("aaaaaaaa", "owned"), ("bbbbbbbb", "member")])
+
+    def test_list_with_filter_and_dry_run(self):
+        self.run_tool(["--list", "markdown", "--all-topic", "najdorf", "--dry-run"])
+        lines = self.written[0].splitlines()
+        self.assertEqual(len(lines), 3)
+        self.assertIn("aaaaaaaa", lines[2])
+
+    def test_list_empty_result_writes_header(self):
+        self.run_tool(["--list", "json", "--no-topic", "--created-since", "2030-01-01"])
+        self.assertEqual(self.written, ["[]\n"])
+        self.assertTrue(any("match the filter" in line for line in self.lines))
+
+    def test_list_no_studies_writes_header(self):
+        self.run_tool(["--list"], api=FakeApi(studies=[]))
+        self.assertEqual(self.written, ["\ufeffid;name;created;updated;topics;source;url\r\n"])
+
+    def test_list_rejects_interactive_and_overwrite(self):
+        for option in ("--interactive", "--overwrite"):
+            with self.subTest(option=option):
+                with contextlib.redirect_stderr(io.StringIO()) as err, \
+                        self.assertRaises(SystemExit) as ctx:
+                    studydl.main(["--list", option], get=FakeApi(), environ={"LICHESS_PAT": "tok"})
+                self.assertEqual(ctx.exception.code, studydl.EXIT_USAGE)
+                self.assertIn("--list", err.getvalue())
+
+    def test_main_list_messages_go_to_stderr(self):
+        # The list is written as UTF-8 bytes to sys.stdout.buffer, here a console that only knows ASCII.
+        stderr = io.StringIO()
+        buffer = io.BytesIO()
+        fake_stdout = io.TextIOWrapper(buffer, encoding="ascii")
+        with mock.patch("sys.stdout", fake_stdout), contextlib.redirect_stderr(stderr):
+            code = studydl.main(["--list", "json"], get=FakeApi(studies=LIST_STUDIES),
+                                environ={"LICHESS_PAT": "tok"})
+        self.assertEqual(code, studydl.EXIT_OK)
+        data = json.loads(buffer.getvalue().decode("utf-8"))
+        self.assertEqual(data[0]["name"], 'Sicilian; "Najdorf", Ä|ö')  # UTF-8 even on an ASCII console
+        self.assertIn("Found 2 studies", stderr.getvalue())
 
 
 class MainTest(unittest.TestCase):

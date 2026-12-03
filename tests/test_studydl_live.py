@@ -11,6 +11,7 @@ list, one PGN download and the check with an invalid token.
 
 import contextlib
 import io
+import json
 import os
 import sys
 import tempfile
@@ -36,10 +37,19 @@ class LiveTest(unittest.TestCase):
         cls.list_body = studydl.api_get(cls.list_path, TOKEN)
         cls.studies = studydl.list_studies(cls.username, TOKEN, get=lambda path, token: cls.list_body)
 
+    topics_body = None
+
     def get(self, path, token):
-        """Replay the saved study list, everything else (the PGN) really goes to Lichess."""
+        """Replay the saved study list, everything else (the PGN) really goes to Lichess.
+
+        The list with topics (?topics=true) is fetched at most once, on first use.
+        """
         if path == self.list_path:
             return self.list_body
+        if path == self.list_path + "?topics=true":
+            if LiveTest.topics_body is None:
+                LiveTest.topics_body = studydl.api_get(path, token)
+            return LiveTest.topics_body
         return studydl.api_get(path, token)
 
     def run_tool(self, argv, input_fn=input):
@@ -147,6 +157,20 @@ class LiveTest(unittest.TestCase):
             any("-{}.pgn".format(study["id"]) in line for line in would),
             "the study created on the cutoff day is missing from the matches",
         )
+
+    def test_list_json_has_one_object_per_study(self):
+        # Only counts and fields are checked: the names must not end up in CI logs.
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = studydl.main(["--user", self.username, "--list", "json"], get=self.get,
+                                environ={"LICHESS_PAT": TOKEN})
+        self.assertEqual(code, studydl.EXIT_OK)
+        data = json.loads(out.getvalue())
+        self.assertEqual([d["id"] for d in data], [s["id"] for s in self.studies])
+        for record in data:
+            self.assertEqual(set(record), set(studydl.LIST_FIELDS))
+            self.assertIsInstance(record["topics"], list)
+            self.assertEqual(record["source"], "owned")
 
 
 if __name__ == "__main__":
