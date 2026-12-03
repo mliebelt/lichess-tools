@@ -6,7 +6,9 @@ lichess-apis.md for the API endpoints used.
 """
 
 import argparse
+import csv
 import http.client
+import io
 import json
 import os
 import re
@@ -60,6 +62,13 @@ examples:
 
   Overwrite files that already exist:
     studydl.py --overwrite
+
+  List your studies as CSV (separator ';', opens in Excel), save nothing:
+    studydl.py --list > studies.csv
+
+  The same list as a Markdown table or as JSON, with the studies you are a member of:
+    studydl.py --list markdown --member
+    studydl.py --list json > studies.json
 
   Only the studies created since the year 2026 (UTC):
     studydl.py --created-since 2026-01-01
@@ -263,6 +272,68 @@ def format_study_line(number, width, study):
 
 
 _SINCE_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+LIST_FORMATS = ("csv", "markdown", "json")
+LIST_FIELDS = ("id", "name", "created", "updated", "topics", "source", "url")
+
+
+def format_iso(milliseconds):
+    """Epoch milliseconds -> ISO 8601 in UTC (2026-11-28T10:15:00Z), "" if missing."""
+    if isinstance(milliseconds, bool) or not isinstance(milliseconds, (int, float)):
+        return ""
+    moment = datetime.fromtimestamp(milliseconds / 1000, tz=timezone.utc)
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def list_records(studies, owned_ids):
+    """One dict per study with the fields of LIST_FIELDS (topics as a list)."""
+    records = []
+    for study in studies:
+        topics = study.get("topics")
+        topics = [t for t in topics if isinstance(t, str)] if isinstance(topics, list) else []
+        study_id = str(study["id"])
+        records.append({
+            "id": study_id,
+            "name": str(study["name"]),
+            "created": format_iso(study.get("createdAt")),
+            "updated": format_iso(study.get("updatedAt")),
+            "topics": topics,
+            "source": "owned" if study["id"] in owned_ids else "member",
+            "url": "{}/study/{}".format(BASE_URL, study_id),
+        })
+    return records
+
+
+def _markdown_cell(value):
+    return re.sub(r"\s*[\r\n]+\s*", " ", value).replace("|", "\\|")
+
+
+def format_list(records, fmt):
+    """The list of --list as text: csv (';', byte order mark, CRLF), markdown or json."""
+    if fmt == "json":
+        return json.dumps(records, ensure_ascii=False, indent=2) + "\n"
+    rows = [[", ".join(r[f]) if f == "topics" else r[f] for f in LIST_FIELDS] for r in records]
+    if fmt == "markdown":
+        lines = ["| " + " | ".join(LIST_FIELDS) + " |", "|" + "---|" * len(LIST_FIELDS)]
+        lines += ["| " + " | ".join(_markdown_cell(v) for v in row) + " |" for row in rows]
+        return "\n".join(lines) + "\n"
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(LIST_FIELDS)
+    writer.writerows(rows)
+    return "\ufeff" + buffer.getvalue()  # the byte order mark makes Excel read UTF-8
+
+
+def write_stdout_utf8(text):
+    """Write the list as UTF-8 bytes, whatever the encoding of the console is."""
+    sys.stdout.flush()
+    buffer = getattr(sys.stdout, "buffer", None)
+    if buffer is None:
+        sys.stdout.write(text)
+    else:
+        buffer.write(text.encode("utf-8"))
+        buffer.flush()
 
 
 def parse_since_date(text):
@@ -474,6 +545,16 @@ def build_parser():
         help="only show which studies would be saved, write nothing",
     )
     parser.add_argument(
+        "--list",
+        nargs="?",
+        const="csv",
+        choices=LIST_FORMATS,
+        metavar="FORMAT",
+        help="write the studies as a list to standard output instead of saving them: "
+        "csv (the default, separator ';', for Excel), markdown or json. "
+        "Columns: id, name, created, updated, topics, source, url",
+    )
+    parser.add_argument(
         "--overwrite",
         action="store_true",
         help="replace files that already exist (default: skip them)",
@@ -487,17 +568,21 @@ def build_parser():
     return parser
 
 
-def run(args, token, get=api_get, input_fn=input, output=print):
+def run(args, token, get=api_get, input_fn=input, output=print, write_list=write_stdout_utf8):
     """Do the work. Returns the exit code. Raises StudyDlError on fatal problems."""
     username = args.user or get_account_username(token, get)
     topic_filter = bool(args.all_topic or args.any_topic or args.no_topic)
-    with_topics = topic_filter  # the topics are only fetched when they are needed
+    # the topics are only fetched when they are needed; the list always shows them
+    with_topics = topic_filter or bool(args.list)
     owned = list_studies(username, token, get, with_topics)
     studies = owned
     if args.member:
         studies = merge_studies(owned, list_member_studies(token, get, with_topics))
+    owned_ids = {study["id"] for study in owned}
     if not studies:
         output("No studies found for {}.".format(username))
+        if args.list:
+            write_list(format_list([], args.list))
         return EXIT_OK
     if args.created_since is not None or args.changed_since is not None or topic_filter:
         total = len(studies)
@@ -505,6 +590,8 @@ def run(args, token, get=api_get, input_fn=input, output=print):
                                  args.all_topic, args.any_topic, args.no_topic)
         if not studies:
             output("No studies of {} match the filter.".format(username))
+            if args.list:
+                write_list(format_list([], args.list))
             return EXIT_OK
         output("Found {} of {} studies of {} matching the filter.".format(
             len(studies), total, username))
@@ -513,6 +600,10 @@ def run(args, token, get=api_get, input_fn=input, output=print):
             len(studies), username, len(owned), len(studies) - len(owned)))
     else:
         output("Found {} studies of {}.".format(len(studies), username))
+
+    if args.list:
+        write_list(format_list(list_records(studies, owned_ids), args.list))
+        return EXIT_OK
 
     if args.interactive:
         studies = choose_interactively(studies, input_fn, output)
@@ -565,6 +656,10 @@ def main(argv=None, get=api_get, input_fn=input, environ=None):
         parser.error("--member shows your own memberships, so it cannot be combined with --user")
     if args.no_topic and (args.all_topic or args.any_topic):
         parser.error("--no-topic cannot be combined with --all-topic or --any-topic")
+    if args.list and args.interactive:
+        parser.error("--list only lists the studies, it cannot be combined with --interactive")
+    if args.list and args.overwrite:
+        parser.error("--list writes no files, so --overwrite has no meaning")
     environ = os.environ if environ is None else environ
     token = environ.get(TOKEN_ENV, "").strip()
     if not token:
@@ -583,7 +678,9 @@ def main(argv=None, get=api_get, input_fn=input, environ=None):
         )
         return EXIT_USAGE
     try:
-        return run(args, token, get, input_fn)
+        # In list mode standard output holds only the list, the messages go to standard error.
+        output = (lambda line: print(line, file=sys.stderr)) if args.list else print
+        return run(args, token, get, input_fn, output)
     except StudyDlError as err:
         print("Error: {}".format(err), file=sys.stderr)
         return EXIT_FAILED

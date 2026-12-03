@@ -36,9 +36,16 @@ python studydl.py --member                          # your own studies plus thos
 python studydl.py --all-topic Sicilian -n           # only studies with that topic (repeat --all-topic for more, all must match)
 python studydl.py --any-topic Sicilian --any-topic Najdorf -n   # studies with at least one of the topics
 python studydl.py --no-topic -n                  # only studies without any topic
+python studydl.py --list > studies.csv              # list as CSV (separator ;, for Excel), save nothing
+python studydl.py --list markdown --member          # the list as a Markdown table, with member studies
+python studydl.py --list json > studies.json        # the list as JSON
 python studydl.py --help                            # all options with examples
 python studydl.py --version                         # show the version
 ```
+
+`--list` writes one line per study with the columns `id`, `name`, `created`, `updated` (UTC), `topics`, `source`
+(`owned` or `member`) and `url` to standard output; the messages go to standard error. The filters work the same way
+as for saving.
 
 Existing files are skipped, use `--overwrite` to replace them. All options of [ticket #2](https://github.com/mliebelt/lichess-tools/issues/2) are available now.
 
