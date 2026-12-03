@@ -28,6 +28,8 @@ TOKEN_DOC_URL = (
 )
 RATE_LIMIT_WAIT_SECONDS = 60
 MAX_RETRIES = 3
+NETWORK_RETRIES = 1  # one more try after a timeout
+NETWORK_RETRY_WAIT_SECONDS = 5
 MAX_NAME_LENGTH = 80
 
 EXIT_OK = 0
@@ -104,10 +106,12 @@ def api_get(path, token):
     """GET BASE_URL + path with the bearer token and return the body as bytes.
 
     On HTTP status 429 wait a minute and try again (up to MAX_RETRIES times).
+    After a timeout (connect, TLS handshake or read) try once more (NETWORK_RETRIES).
     All other problems are raised as StudyDlError with a helpful message.
     """
     url = BASE_URL + path
-    for attempt in range(MAX_RETRIES + 1):
+    rate_limited = timeouts = 0
+    while True:
         request = urllib.request.Request(
             url,
             headers={
@@ -120,28 +124,42 @@ def api_get(path, token):
                 return response.read()
         except urllib.error.HTTPError as err:
             err.close()  # it holds the connection; only the status code is used
-            if err.code == 429:
-                if attempt == MAX_RETRIES:
-                    break  # give up with the message after the loop
+            if err.code != 429:
+                raise StudyDlError(describe_http_error(err.code, path))
+            if rate_limited == MAX_RETRIES:
+                raise StudyDlError("Lichess is still rate limiting us. Try again later.")
+            rate_limited += 1
+            print(
+                "Lichess asks to slow down (HTTP 429). Waiting {} seconds ...".format(
+                    RATE_LIMIT_WAIT_SECONDS
+                ),
+                file=sys.stderr,
+            )
+            time.sleep(RATE_LIMIT_WAIT_SECONDS)
+        except (OSError, http.client.HTTPException) as err:
+            # URLError (no connection), timeouts, broken connections; IncompleteRead is no OSError
+            if _is_timeout(err) and timeouts < NETWORK_RETRIES:
+                timeouts += 1
                 print(
-                    "Lichess asks to slow down (HTTP 429). Waiting {} seconds ...".format(
-                        RATE_LIMIT_WAIT_SECONDS
+                    "Lichess did not answer in time. Trying again in {} seconds ...".format(
+                        NETWORK_RETRY_WAIT_SECONDS
                     ),
                     file=sys.stderr,
                 )
-                time.sleep(RATE_LIMIT_WAIT_SECONDS)
+                time.sleep(NETWORK_RETRY_WAIT_SECONDS)
                 continue
-            raise StudyDlError(describe_http_error(err.code, path))
-        except urllib.error.URLError as err:
-            raise StudyDlError(
-                "Cannot reach Lichess ({}). Check your internet connection.".format(
-                    err.reason
+            if isinstance(err, urllib.error.URLError):
+                raise StudyDlError(
+                    "Cannot reach Lichess ({}). Check your internet connection.".format(
+                        err.reason
+                    )
                 )
-            )
-        except (OSError, http.client.HTTPException) as err:
-            # timeouts and broken connections; IncompleteRead is no OSError
             raise StudyDlError("Network problem while calling Lichess: {}".format(err))
-    raise StudyDlError("Lichess is still rate limiting us. Try again later.")
+
+
+def _is_timeout(err):
+    """True for a timeout, also when urllib wraps it (handshake: URLError(reason=TimeoutError))."""
+    return isinstance(err, TimeoutError) or isinstance(getattr(err, "reason", None), TimeoutError)
 
 
 def describe_http_error(code, path):

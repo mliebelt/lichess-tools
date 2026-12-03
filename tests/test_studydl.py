@@ -163,6 +163,46 @@ class HttpErrorTest(unittest.TestCase):
                 studydl.api_get("/p", "tok")
         self.assertTrue(body.closed)
 
+    def _ok_response(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b"ok"
+        return response
+
+    def test_api_get_retries_once_after_read_timeout(self):
+        effects = [TimeoutError("The read operation timed out"), self._ok_response()]
+        with mock.patch("urllib.request.urlopen", side_effect=effects) as urlopen, \
+                mock.patch("time.sleep") as sleep, contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(studydl.api_get("/p", "tok"), b"ok")
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(studydl.NETWORK_RETRY_WAIT_SECONDS)
+        self.assertIn("did not answer in time", err.getvalue())
+
+    def test_api_get_retries_handshake_timeout_inside_url_error(self):
+        handshake = urllib.error.URLError(TimeoutError("_ssl.c:1015: The handshake operation timed out"))
+        with mock.patch("urllib.request.urlopen", side_effect=[handshake, self._ok_response()]), \
+                mock.patch("time.sleep"), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(studydl.api_get("/p", "tok"), b"ok")
+
+    def test_api_get_gives_up_after_second_timeout(self):
+        effects = [TimeoutError("timed out"), urllib.error.URLError(TimeoutError("timed out"))]
+        with mock.patch("urllib.request.urlopen", side_effect=effects) as urlopen, \
+                mock.patch("time.sleep"), contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(studydl.StudyDlError) as ctx:
+                studydl.api_get("/p", "tok")
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertIn("internet", str(ctx.exception))
+
+    def test_api_get_no_retry_for_other_network_errors(self):
+        for error in (urllib.error.URLError("no route"), ConnectionResetError("reset"),
+                      http.client.IncompleteRead(b"x", 5)):
+            with self.subTest(error=error):
+                with mock.patch("urllib.request.urlopen", side_effect=error) as urlopen, \
+                        mock.patch("time.sleep") as sleep:
+                    with self.assertRaises(studydl.StudyDlError):
+                        studydl.api_get("/p", "tok")
+                self.assertEqual(urlopen.call_count, 1)
+                sleep.assert_not_called()
+
     def test_api_get_network_error(self):
         with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("no route")):
             with self.assertRaises(studydl.StudyDlError) as ctx:
