@@ -166,7 +166,9 @@ def get_account_username(token, get=api_get):
 def parse_ndjson(text):
     """Parse newline delimited JSON into a list of dicts (empty lines are skipped)."""
     result = []
-    for number, line in enumerate(text.splitlines(), start=1):
+    # Only "\n" ends a record: splitlines() would also split at U+2028 and U+2029,
+    # which JSON allows unescaped inside strings (strip() removes a "\r").
+    for number, line in enumerate(text.split("\n"), start=1):
         line = line.strip()
         if not line:
             continue

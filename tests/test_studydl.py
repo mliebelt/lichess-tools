@@ -108,6 +108,10 @@ class NdjsonTest(unittest.TestCase):
     def test_empty_lines_skipped(self):
         self.assertEqual(studydl.parse_ndjson('\n{"a": 1}\n\n'), [{"a": 1}])
 
+    def test_unicode_line_separators_inside_strings(self):
+        text = '{"name": "a\u2028b\u2029c\x85d"}\r\n{"a": 1}\n'
+        self.assertEqual(studydl.parse_ndjson(text), [{"name": "a\u2028b\u2029c\x85d"}, {"a": 1}])
+
     def test_bad_line(self):
         with self.assertRaises(studydl.StudyDlError) as ctx:
             studydl.parse_ndjson('{"a": 1}\nnot json\n')
