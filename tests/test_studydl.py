@@ -95,6 +95,24 @@ class SafeFilenameTest(unittest.TestCase):
     def test_length_limit(self):
         self.assertLessEqual(len(studydl.safe_filename("x" * 500)), studydl.MAX_NAME_LENGTH)
 
+    def test_byte_limit_with_emoji(self):
+        name = studydl.safe_filename("\U0001F600" * 100)  # 4 bytes each
+        self.assertLessEqual(len(name.encode("utf-8")), studydl.MAX_NAME_BYTES)
+        self.assertEqual(name, "\U0001F600" * 50)  # no character is split
+
+    def test_byte_limit_cuts_between_characters(self):
+        name = studydl.safe_filename("\u4e2d" * 80)  # 3 bytes each: 240 bytes
+        self.assertEqual(name, "\u4e2d" * 66)  # 198 bytes, a 67th would need 201
+
+    def test_names_below_the_byte_limit_are_unchanged(self):
+        name = "\u00e4" * 80  # 160 bytes
+        self.assertEqual(studydl.safe_filename(name), name)
+
+    def test_whole_file_name_fits_255_bytes(self):
+        study = {"id": "abcdefgh", "name": "\U0001F600" * 100}
+        part = studydl.study_filename(study) + ".part"
+        self.assertLessEqual(len(part.encode("utf-8")), 255)
+
     def test_keeps_unicode(self):
         self.assertEqual(studydl.safe_filename("Endspiel Türme"), "Endspiel Türme")
 
