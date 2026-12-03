@@ -1,0 +1,9 @@
+# Dependabot opens a pull request when an action used in .github/workflows has a new version
+# (for example actions/checkout). The owner reviews and merges it; there is no auto-merge.
+# The tools themselves have no dependencies (only the Python standard library).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
