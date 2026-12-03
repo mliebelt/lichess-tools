@@ -63,12 +63,13 @@ examples:
   Overwrite files that already exist:
     studydl.py --overwrite
 
-  List your studies as CSV (separator ';', opens in Excel), save nothing:
-    studydl.py --list > studies.csv
+  List your studies as CSV (separator ';', opens in Excel), save nothing
+  (the folder reports/ of the repository is meant for such lists, git ignores its content):
+    studydl.py --list > reports/studies.csv
 
   The same list as a Markdown table or as JSON, with the studies you are a member of:
     studydl.py --list markdown --member
-    studydl.py --list json > studies.json
+    studydl.py --list json > reports/studies.json
 
   Only the studies created since the year 2026 (UTC):
     studydl.py --created-since 2026-01-01
