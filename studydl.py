@@ -31,6 +31,10 @@ MAX_RETRIES = 3
 NETWORK_RETRIES = 1  # one more try after a timeout
 NETWORK_RETRY_WAIT_SECONDS = 5
 MAX_NAME_LENGTH = 80
+# Linux and Mac allow 255 bytes per file name; "-<id>.pgn.part" needs 18 more, 200 leaves room.
+# Windows can also refuse whole paths longer than 260 characters (long paths disabled),
+# which depends on the folder of --out, not on this limit.
+MAX_NAME_BYTES = 200
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -262,10 +266,15 @@ _WINDOWS_RESERVED = {
 }
 
 
-def safe_filename(name, max_length=MAX_NAME_LENGTH):
-    """Make a study name usable as part of a file name on Linux, Mac and Windows."""
+def safe_filename(name, max_length=MAX_NAME_LENGTH, max_bytes=MAX_NAME_BYTES):
+    """Make a study name usable as part of a file name on Linux, Mac and Windows.
+
+    At most max_length characters and max_bytes bytes in UTF-8 (whichever is shorter).
+    """
     cleaned = _INVALID_CHARS.sub("_", name).strip()
-    cleaned = re.sub(r"\s+", " ", cleaned)[:max_length].rstrip(" .")
+    cleaned = re.sub(r"\s+", " ", cleaned)[:max_length]
+    # Cut the UTF-8 bytes; errors="ignore" drops a character that the cut would split.
+    cleaned = cleaned.encode("utf-8")[:max_bytes].decode("utf-8", errors="ignore").rstrip(" .")
     if not cleaned:
         return "study"
     if cleaned.split(".")[0].upper() in _WINDOWS_RESERVED:
