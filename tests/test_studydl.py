@@ -604,6 +604,13 @@ class TopicRunTest(unittest.TestCase):
 
 
 class MainTest(unittest.TestCase):
+    def test_version_needs_no_token(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as ctx:
+            studydl.main(["--version"], environ={})
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertEqual(out.getvalue().strip(), "studydl.py " + studydl.VERSION)
+
     def test_member_with_user_is_a_usage_error(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as ctx:

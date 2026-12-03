@@ -37,6 +37,7 @@ python studydl.py --all-topic Sicilian -n           # only studies with that top
 python studydl.py --any-topic Sicilian --any-topic Najdorf -n   # studies with at least one of the topics
 python studydl.py --no-topic -n                  # only studies without any topic
 python studydl.py --help                            # all options with examples
+python studydl.py --version                         # show the version
 ```
 
 Existing files are skipped, use `--overwrite` to replace them. All options of [ticket #2](https://github.com/mliebelt/lichess-tools/issues/2) are available now.

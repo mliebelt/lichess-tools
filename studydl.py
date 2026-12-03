@@ -18,6 +18,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+VERSION = "0.1.0"
 BASE_URL = "https://lichess.org"
 TOKEN_ENV = "LICHESS_PAT"
 TOKEN_DOC_URL = (
@@ -476,6 +477,12 @@ def build_parser():
         "--overwrite",
         action="store_true",
         help="replace files that already exist (default: skip them)",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version="%(prog)s " + VERSION,
+        help="show the version of studydl and exit",
     )
     return parser
 

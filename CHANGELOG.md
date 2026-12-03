@@ -1,0 +1,58 @@
+# Change Log
+
+All notable changes to this project will be documented in this file.
+This project adheres to [Semantic Versioning](http://semver.org/).
+
+## Not released
+
+### Changed
+
+### Fixed
+
+## [0.1.0](https://github.com/mliebelt/lichess-tools/releases/tag/v0.1.0) 26-12-03
+
+First release. It contains one tool, `studydl.py`, and needs only Python (3.10 or newer, no other packages) and a
+Lichess access token with the scope `study:read` in the environment variable `LICHESS_PAT`.
+
+### Changed
+
+* [#1](https://github.com/mliebelt/lichess-tools/issues/1) `studydl.py` saves your Lichess studies as PGN files, one
+  file per study with all its chapters, into a folder (`--out`, default `./studies`). `--user` lists the studies of
+  another user (only the public ones). Existing files are skipped unless `--overwrite` is given. `--interactive`
+  shows a numbered list to choose from (`1,3,5-7`, `all`, `q`), `--dry-run` only shows what would be saved. Helpful
+  messages for a missing or invalid token, network problems and rate limiting (HTTP 429: wait and try again).
+* [#2](https://github.com/mliebelt/lichess-tools/issues/2) Filters: `--created-since` and `--changed-since`
+  (`yyyy-mm-dd`, UTC), `--all-topic`, `--any-topic` and `--no-topic` for the topics of a study.
+* [#2](https://github.com/mliebelt/lichess-tools/issues/2) `--member` also saves the studies you are a member of (the
+  "Studies I contribute to" tab). It uses the new Lichess endpoint `GET /api/study/member`, added by
+  [lila#22653](https://github.com/lichess-org/lila/pull/22653).
+* `--version` shows the version.
+* Unit tests without network access, and live tests that run with `LICHESS_PAT`. CI runs both on Linux, Windows and
+  macOS with Python 3.10 and 3.13.
+
+### Fixed
+
+Found in a code review before the release:
+
+* [#5](https://github.com/mliebelt/lichess-tools/issues/5) A download that broke off (`IncompleteRead`) ended the run
+  with a traceback. The study is now reported as failed, and the remaining studies are still saved.
+* [#7](https://github.com/mliebelt/lichess-tools/issues/7) `--dry-run` shows files that already exist as
+  `Would skip (exists)`, not as `Would save`.
+* [#9](https://github.com/mliebelt/lichess-tools/issues/9) An unexpected answer in the study list gives a message
+  instead of a traceback.
+* [#10](https://github.com/mliebelt/lichess-tools/issues/10) `~` in `--out` is expanded (`--out=~/chess`).
+* [#11](https://github.com/mliebelt/lichess-tools/issues/11) A study name with a Unicode line separator (`U+2028`) no
+  longer breaks the study list.
+* [#13](https://github.com/mliebelt/lichess-tools/issues/13) After repeated HTTP 429 answers the message is "Lichess is
+  still rate limiting us".
+* [#14](https://github.com/mliebelt/lichess-tools/issues/14) No `ResourceWarning` after an HTTP error (the connection
+  is closed).
+
+### Known problems (open)
+
+* [#6](https://github.com/mliebelt/lichess-tools/issues/6) A PGN file is not written atomically: a file that was only
+  partly written is skipped by later runs (use `--overwrite`).
+* [#8](https://github.com/mliebelt/lichess-tools/issues/8) Very long study names with 4-byte characters (emoji) can be
+  too long for a file name.
+* [#12](https://github.com/mliebelt/lichess-tools/issues/12) On Windows, non-ASCII study names may be shown as `?` in
+  the output (the file names are correct).
