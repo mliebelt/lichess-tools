@@ -108,6 +108,7 @@ def api_get(path, token):
             with urllib.request.urlopen(request, timeout=60) as response:
                 return response.read()
         except urllib.error.HTTPError as err:
+            err.close()  # it holds the connection; only the status code is used
             if err.code == 429:
                 if attempt == MAX_RETRIES:
                     break  # give up with the message after the loop

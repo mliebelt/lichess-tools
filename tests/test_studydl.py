@@ -154,6 +154,14 @@ class HttpErrorTest(unittest.TestCase):
                 studydl.api_get("/p", "tok")
         self.assertIn("study:read", str(ctx.exception))
 
+    def test_api_get_closes_http_error(self):
+        body = io.BytesIO(b"Unauthorized")
+        err = urllib.error.HTTPError("https://lichess.org/p", 401, "msg", {}, body)
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            with self.assertRaises(studydl.StudyDlError):
+                studydl.api_get("/p", "tok")
+        self.assertTrue(body.closed)
+
     def test_api_get_network_error(self):
         with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("no route")):
             with self.assertRaises(studydl.StudyDlError) as ctx:
