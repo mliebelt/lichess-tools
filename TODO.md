@@ -1,9 +1,17 @@
 # TODO / Notes
 
-Last updated: 2026-11-25.
+Last updated: 2026-12-04 (release v0.2.0).
 
 ## State of the work
 
+* **Release v0.2.0** (2026-12-04, https://github.com/mliebelt/lichess-tools/releases/tag/v0.2.0). All tickets are closed
+  (#1 to #15, #19, #20; #4 with the merged documentation PR lichess-org/api#693). All finished plans are in
+  `plans/done/`; only [plans/2-study-topic-api.md](plans/2-study-topic-api.md) (write half of the topic API) is open.
+* The sections below (state, findings) are the **historical notes** of 2026-11-23 to 2026-11-25. Several findings are
+  outdated: topics are readable now (`?topics=true`, tool options `--all-topic`, `--any-topic`, `--no-topic`), and
+  "studies I contribute to" is available as `--member`.
+
+### Notes of 2026-11-25
 * Repository is connected to GitHub (`origin`, branch `main`, tracking is set up).
 * Ticket #1 (save studies) is done: `studydl.py` with unit tests and live tests, CI runs on Linux, Windows and Mac
   (Python 3.11 and the newest stable version, `3.x`) and is green. The `LICHESS_PAT` secret lives in the GitHub environment `test`.
@@ -68,9 +76,9 @@ member of many private studies of A and of others:
        [plans/done/2-support-member-search.md](plans/done/2-support-member-search.md)).
 5. [x] Watch lila #22625 for answers, and react: answered 2026-11-25 by `ornicar`, shape chosen as `GET /api/study/member`
        for the authenticated user; we announced to write the PR (ticket #3).
-6. [ ] Topics (**start of the next session**): [plans/2-study-topic-api.md](plans/2-study-topic-api.md) is reviewed and
-       approved by the owner. Decide how to go on with the existing issue lila #17480 (for example a comment that asks which shape the maintainers prefer; smallest step: topics in the
-       study list and a read endpoint). The comment text is not written yet.
+6. [x] Topics, read half: landed upstream (`?topics=true` on the list endpoints, lila #17480) and is used by the tool
+       (`--all-topic`, `--any-topic`, `--no-topic`). The write half (set or clear topics) has no API yet, see "Ideas for
+       later" and [plans/2-study-topic-api.md](plans/2-study-topic-api.md).
 7. [x] Plan for ticket #2 in `plans/done/2-filter-studies.md` (in plan mode first): "created since" and "changed since",
        approved by the owner and implemented 2026-11-24: `--created-since` and `--changed-since` in `studydl.py`
        with unit and live tests. `--id` not taken (stays "later"). Contributor type and topics stay blocked on Lichess.
@@ -79,17 +87,23 @@ member of many private studies of A and of others:
        `~/priv/dev/lila`).
 9. [x] Tokens: the token for the tools has more scopes than `study:read`. This is accepted for now (later features will
        need broader scopes).
-10. [x] Bugs found in a code review of `studydl.py` and the tests: tickets #5 to #13 (2026-12-03). Fixed right away:
-       #5 (`IncompleteRead`), #7 (`--dry-run` and existing files), #9 (record types), #10 (`~` in `--out`), #11
-       (Unicode line separators), #13 (dead code in `api_get`). Still open: #6 (atomic write), #8 (filename limit in
-       bytes), #12 (`?` on Windows consoles, needs a test on Windows).
+10. [x] Bugs found in a code review of `studydl.py` and the tests: tickets #5 to #13 (2026-12-03). All fixed and closed:
+       #5 (`IncompleteRead`), #6 (atomic write), #7 (`--dry-run` and existing files), #8 (filename limit in bytes), #9
+       (record types), #10 (`~` in `--out`), #11 (Unicode line separators), #12 (`?` on Windows consoles), #13 (dead
+       code in `api_get`), #14 (unclosed `HTTPError`).
 11. [x] Decide whether to rename `Claude.md` to `CLAUDE.md`: Claude Code loads only `CLAUDE.md` automatically (on Linux the
        name is case-sensitive), so today the rules have to be read explicitly.
 
+12. [x] Release v0.1.0 (2026-12-03) and v0.2.0 (2026-12-04), `CHANGELOG.md`, `--version`; release title = tag name.
+13. [x] `GET /api/study/member` documented upstream (lichess-org/api#693 merged, ticket #4).
+
 ## Ideas for later (no tickets yet)
 
-* Topic filter: still blocked on Lichess (see findings). Type "studies I contribute to": done as `--member`
-  (lila PR #22653 merged 2026-11-27; plan: plans/done/3-member-studies-tool.md).
+* Topics, write half: set or clear the topics of studies through the API has no endpoint yet (lila #17480). Possible
+  comment there, see [plans/2-study-topic-api.md](plans/2-study-topic-api.md). Not needed for the tools today.
+* Check `https://lichess.org/api/openapi.yaml` from time to time: as soon as `GET /api/study/member` (`studyListMember`)
+  is published there, drop the note "not yet in the published file" in `lichess-apis.md`.
+* Build process: a Python matrix is in place (3.11 and newest); extend when 3.11 reaches its end of life (2027-10).
 * `--update`: download only studies changed since the local file (`Last-Modified`).
 * `--id`: save studies by id (works for studies of other owners that the token can see).
 * Define pattern for saving studies (for the filename).
