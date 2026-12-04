@@ -3,7 +3,7 @@
 Collection of ideas, research and open questions. **The read half has since landed upstream — see "Current state"
 below; the write half is still only ideas.** Related files:
 
-* [2-support-member-search.md](2-support-member-search.md): draft text of a separate feature request, only about listing the
+* [2-support-member-search.md](done/2-support-member-search.md): draft text of a separate feature request, only about listing the
   studies a user is a member of (no topics).
 * Upstream issue: https://github.com/lichess-org/lila/issues/17480 "API: a study topic API" (open since 2025-05-06,
   label `study`, still open on 2026-11-26). Wish there: (1) ask with a list of study ids and receive the topics of each,
@@ -39,7 +39,7 @@ below; the write half is still only ideas.** Related files:
   authenticated (own studies incl. unlisted/private) — one param on one route, no new scope, no per-study endpoint,
   and **nothing for writing**. Issue #17480 stays open.
 * **Our member endpoint PR carries it too** — https://github.com/lichess-org/lila/pull/22653 (ticket 3,
-  [3-lila-member-endpoint.md](3-lila-member-endpoint.md)): the branch is based on `47948db658` and `apiListMember`
+  [3-lila-member-endpoint.md](done/3-lila-member-endpoint.md)): the branch is based on `47948db658` and `apiListMember`
   calls the same `JsonView.metadata(_, getBool("topics"))`, so **`GET /api/study/member?topics=true`** behaves exactly
   like on `by/{user}` — our diff does not touch `JsonView.scala`, the topics support comes free from master. Verified
   on the local dev instance (proof run 2026-11-25, confirmed again 2026-11-26):
@@ -74,7 +74,7 @@ below; the write half is still only ideas.** Related files:
   `lichess-apis.md` and `--topic` becomes usable.
 * **What this unblocks:** a topic filter needs **no new endpoint at all** — fetch `by/{user}?topics=true` (and
   `member?topics=true` once #22653 ships) and keep the studies whose `topics` list contains the wanted name. That is a
-  purely client-side filter in `studydl.py` (`--topic`), see [2-filter-studies.md](2-filter-studies.md) which so far
+  purely client-side filter in `studydl.py` (`--topic`), see [2-filter-studies.md](done/2-filter-studies.md) which so far
   lists "Topics" as blocked on Lichess.
 
 ## Starting point: the shape of the route
@@ -130,7 +130,7 @@ Scopes: `study:read` for reading, `study:write` for changing. Lichess API style 
    Probably a later step, because it needs rate limits and a decision about partial failures.
 6. **Member listing:** our own pull request https://github.com/lichess-org/lila/pull/22653 (`GET /api/study/member`,
    ticket 3), open since 2026-11-25 — it reuses the new `?topics=true` on top. Background:
-   [2-support-member-search.md](2-support-member-search.md).
+   [2-support-member-search.md](done/2-support-member-search.md).
 7. **PGN export:** an extra tag with the topics in `GET /api/study/{id}.pgn`. Probably the least wanted, because tags are
    per chapter.
 

@@ -2,7 +2,7 @@
 
 Ticket: https://github.com/mliebelt/lichess-tools/issues/2
 
-API reference: [../lichess-apis.md](../lichess-apis.md). No new endpoint: the filter uses the `createdAt` and
+API reference: [../lichess-apis.md](../../lichess-apis.md). No new endpoint: the filter uses the `createdAt` and
 `updatedAt` fields of `GET /api/study/by/{username}`, which are already documented there (epoch milliseconds, UTC).
 
 ## Goal
@@ -12,7 +12,7 @@ command line options for `studydl.py`.
 
 This plan covers the ticket options "Created since" and "Changed since" only. The options "Type of studies" and
 "Topics" are **out of scope**: they are blocked on Lichess (lila #22625 and lila #17480, see
-[../TODO.md](../TODO.md)).
+[../TODO.md](../../TODO.md)).
 
 ## Timestamp format and time zone
 
@@ -132,7 +132,7 @@ Invalid input needs no live test — argparse rejects it before any network call
 
 | File | Change |
 |---|---|
-| `plans/2-filter-studies.md` | this plan |
+| `plans/done/2-filter-studies.md` | this plan |
 | `studydl.py` | `parse_since_date`, `filter_studies`, the two new options, epilog examples, filter step and the two messages in `run()` |
 | `tests/test_studydl.py` | `SinceDateTest`, `FilterStudiesTest`, parser/`RunTest`/`test_help` additions, `createdAt` values in the `STUDIES` fixture |
 | `tests/test_studydl_live.py` | the three live tests above |
@@ -152,7 +152,7 @@ Invalid input needs no live test — argparse rejects it before any network call
 
 ## Later (not this ticket)
 
-* `--id`, `--update` (via `Last-Modified`), topic filter, "studies I contribute to" — see [../TODO.md](../TODO.md).
+* `--id`, `--update` (via `Last-Modified`), topic filter, "studies I contribute to" — see [../TODO.md](../../TODO.md).
 
 ## Status (2026-11-24)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """studydl - save your Lichess studies as PGN files on your computer.
 
-Uses only the Python standard library. See plans/1-save-studies.md and
+Uses only the Python standard library. See plans/done/1-save-studies.md and
 lichess-apis.md for the API endpoints used.
 """
 
