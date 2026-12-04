@@ -3,9 +3,25 @@ name: tests
 on:
   # Every pull request is tested (whatever its base branch), main again after the merge.
   # Pushes to other branches start no run of their own (before, each pull request ran twice).
+  # Changes that only touch documentation, plans, reports or the license start no run:
+  # the tests cannot be affected. Code, tests, CI files and ruff.toml always start one.
+  # Note: this only works while no status check is required for main (a skipped workflow
+  # would leave a required check pending forever).
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "plans/**"
+      - "reports/**"
+      - ".gitignore"
+      - "LICENSE"
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "plans/**"
+      - "reports/**"
+      - ".gitignore"
+      - "LICENSE"
 
 permissions:
   contents: read
