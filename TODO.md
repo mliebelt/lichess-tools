@@ -8,16 +8,16 @@ Last updated: 2026-11-25.
 * Ticket #1 (save studies) is done: `studydl.py` with unit tests and live tests, CI runs on Linux, Windows and Mac
   (Python 3.11 and the newest stable version, `3.x`) and is green. The `LICHESS_PAT` secret lives in the GitHub environment `test`.
 * `studies/` (default output folder of `studydl.py`) is in `.gitignore`.
-* Plans: [plans/1-save-studies.md](plans/1-save-studies.md). API facts: [lichess-apis.md](lichess-apis.md).
+* Plans: [plans/done/1-save-studies.md](plans/done/1-save-studies.md). API facts: [lichess-apis.md](lichess-apis.md).
 * Ticket #2 (filter studies by additional parameters): https://github.com/mliebelt/lichess-tools/issues/2.
-  Plan and implementation of "created since" / "changed since": [plans/2-filter-studies.md](plans/2-filter-studies.md).
+  Plan and implementation of "created since" / "changed since": [plans/done/2-filter-studies.md](plans/done/2-filter-studies.md).
   Ideas for a Lichess feature: [plans/2-study-topic-api.md](plans/2-study-topic-api.md)
   (research of the `lila` source, API ideas, steps).
 * Member search request (https://github.com/lichess-org/lila/issues/22625) is **answered** (2026-11-25): `ornicar` will go
   with `GET /api/study/member` for the authenticated user, and we write the pull request ourselves. Tracked as ticket #3,
-  plan: [plans/3-lila-member-endpoint.md](plans/3-lila-member-endpoint.md) (the work happens in the lila clone at
+  plan: [plans/done/3-lila-member-endpoint.md](plans/done/3-lila-member-endpoint.md) (the work happens in the lila clone at
   `~/priv/dev/lila`). The draft text of the request stays in
-  [plans/2-support-member-search.md](plans/2-support-member-search.md).
+  [plans/done/2-support-member-search.md](plans/done/2-support-member-search.md).
 
 ## Findings
 
@@ -65,17 +65,17 @@ member of many private studies of A and of others:
 2. [x] Plan file naming rule changed in `Claude.md` to `plans/<NR>-<meaningful-title>.md`.
 3. [x] Split ticket #1: the topic filter and more are now in ticket #2.
 4. [x] Member search feature request posted as lila #22625 (from the draft in
-       [plans/2-support-member-search.md](plans/2-support-member-search.md)).
+       [plans/done/2-support-member-search.md](plans/done/2-support-member-search.md)).
 5. [x] Watch lila #22625 for answers, and react: answered 2026-11-25 by `ornicar`, shape chosen as `GET /api/study/member`
        for the authenticated user; we announced to write the PR (ticket #3).
 6. [ ] Topics (**start of the next session**): [plans/2-study-topic-api.md](plans/2-study-topic-api.md) is reviewed and
        approved by the owner. Decide how to go on with the existing issue lila #17480 (for example a comment that asks which shape the maintainers prefer; smallest step: topics in the
        study list and a read endpoint). The comment text is not written yet.
-7. [x] Plan for ticket #2 in `plans/2-filter-studies.md` (in plan mode first): "created since" and "changed since",
+7. [x] Plan for ticket #2 in `plans/done/2-filter-studies.md` (in plan mode first): "created since" and "changed since",
        approved by the owner and implemented 2026-11-24: `--created-since` and `--changed-since` in `studydl.py`
        with unit and live tests. `--id` not taken (stays "later"). Contributor type and topics stay blocked on Lichess.
 8. [x] Look at the Lichess server code (Scala, repo `lila`) to implement the request as a pull request → started
-       2026-11-25 as ticket #3 ([plans/3-lila-member-endpoint.md](plans/3-lila-member-endpoint.md), clone at
+       2026-11-25 as ticket #3 ([plans/done/3-lila-member-endpoint.md](plans/done/3-lila-member-endpoint.md), clone at
        `~/priv/dev/lila`).
 9. [x] Tokens: the token for the tools has more scopes than `study:read`. This is accepted for now (later features will
        need broader scopes).
@@ -89,7 +89,7 @@ member of many private studies of A and of others:
 ## Ideas for later (no tickets yet)
 
 * Topic filter: still blocked on Lichess (see findings). Type "studies I contribute to": done as `--member`
-  (lila PR #22653 merged 2026-11-27; plan: plans/3-member-studies-tool.md).
+  (lila PR #22653 merged 2026-11-27; plan: plans/done/3-member-studies-tool.md).
 * `--update`: download only studies changed since the local file (`Last-Modified`).
 * `--id`: save studies by id (works for studies of other owners that the token can see).
 * Define pattern for saving studies (for the filename).

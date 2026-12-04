@@ -2,7 +2,7 @@
 
 Ticket: https://github.com/mliebelt/lichess-tools/issues/1
 
-API reference: [../lichess-apis.md](../lichess-apis.md) (endpoints used: `GET /api/account`,
+API reference: [../lichess-apis.md](../../lichess-apis.md) (endpoints used: `GET /api/account`,
 `GET /api/study/by/{username}`, `GET /api/study/{studyId}.pgn`).
 
 ## Goal
@@ -57,4 +57,4 @@ studydl.py [-h] [--user NAME] [--type {own}] [--out DIR]
 ## Status (2026-11-22)
 
 Implemented: `studydl.py` and the tests (unit tests pass, live tests not run yet). Not committed yet. Open steps and
-the findings about topics are in [../TODO.md](../TODO.md).
+the findings about topics are in [../TODO.md](../../TODO.md).

@@ -9,7 +9,7 @@ Each endpoint appears once. Add new endpoints here first; tools and plans refer 
 |---|---|---|
 | Account | `GET /api/account` | `accountMe` |
 | Studies | `GET /api/study/by/{username}` | `studyListMetadata` |
-| Studies | `GET /api/study/member` | (not in the official spec yet, see below) |
+| Studies | `GET /api/study/member` | `studyListMember` (in the spec sources, not yet in the published file, see below) |
 | Studies | `GET /api/study/{studyId}.pgn` | `studyAllChaptersPgn` |
 | Studies | `HEAD /api/study/{studyId}.pgn` | `studyAllChaptersHead` |
 
@@ -906,7 +906,10 @@ schema: `StudyMetadata`
 
 - **Method:** `GET`
 - **Path:** `/api/study/member`
-- **Operation ID:** not in the official spec yet (checked 2026-11-28, `https://lichess.org/api/openapi.yaml`)
+- **Operation ID:** `studyListMember`
+- **Documentation:** pull request https://github.com/lichess-org/api/pull/693 (merged 2026-12-03). The published
+  `https://lichess.org/api/openapi.yaml` did not list the endpoint yet on 2026-12-04; the facts below are the ones of the
+  merged specification.
 - **Source:** lila pull request https://github.com/lichess-org/lila/pull/22653 (merged 2026-11-27), request
   https://github.com/lichess-org/lila/issues/22625
 

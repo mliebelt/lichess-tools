@@ -1,5 +1,10 @@
 # #4 Document `GET /api/study/member` in lichess-org/api
 
+## State (2026-12-04)
+
+* **Done:** PR #693 was merged on 2026-12-03 (merge commit `6bd46f4`). `lichess-apis.md` updated, #4 closed. The published
+  `openapi.yaml` did not list the endpoint yet on 2026-12-04 (the release bot publishes later).
+
 ## State (2026-12-03)
 
 * Pull request https://github.com/lichess-org/api/pull/693 opened 2026-12-03 (PR only, no issue), branch
@@ -10,7 +15,7 @@
 * Checks from the README: `pnpm spectral`, `pnpm lint`, `pnpm scalar-lint` all pass; scalar warnings 727 before and
   after (no new ones); `pnpm format` changes nothing.
 * `types/lichess-api.d.ts` is not touched: the release bot regenerates it.
-* Visibility sentence ("public, unlisted, and private") checked against `plans/3-lila-member-endpoint.md`: the member
+* Visibility sentence ("public, unlisted, and private") checked against `plans/done/3-lila-member-endpoint.md`: the member
   query does not add `selectPublic`.
 
 ## Issue or not?

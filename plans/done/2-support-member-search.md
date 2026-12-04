@@ -13,7 +13,7 @@ to"). We write the pull request ourselves; the work is tracked in ticket #3 and
 >
 > * This request is only about **listing the studies a user is a member of**. Topics are a different topic and are already
 >   tracked in https://github.com/lichess-org/lila/issues/17480 "API: a study topic API" (see
->   [2-study-topic-api.md](2-study-topic-api.md)). They are not part of this text on purpose.
+>   [2-study-topic-api.md](../2-study-topic-api.md)). They are not part of this text on purpose.
 > * I found no open issue about listing studies by membership (my `gh` searches in `lichess-org/api` and `lichess-org/lila`
 >   returned nothing). Please search once more yourself. Feature requests for the API probably belong in `lichess-org/lila`,
 >   because the `api` repository is documentation (see the comments in #17480).
