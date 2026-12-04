@@ -24,9 +24,11 @@ jobs:
         python-version: ["3.11", "3.x"]
     env:
       PYTHONUTF8: "1"
+      # Only one job (Linux, newest Python) gets the token and so runs the live tests: six jobs
+      # with the same token at the same time ran into HTTP 429 (rate limit) of Lichess.
       # If the secret is missing (or not available, e.g. pull requests from forks)
       # the value is empty and the live tests skip themselves.
-      LICHESS_PAT: ${{ secrets.LICHESS_PAT }}
+      LICHESS_PAT: ${{ (matrix.os == 'ubuntu-latest' && matrix.python-version == '3.x') && secrets.LICHESS_PAT || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
