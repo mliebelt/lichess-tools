@@ -25,6 +25,33 @@ All tools need Python 3.11 or newer and nothing else. CI tests 3.11 and always t
 
 Saves your Lichess studies as PGN files, one file per study (with all its chapters).
 
+#### How to use it?
+
+The file `studydl.py` is all you need. There is nothing to install and no additional library: it uses only the Python
+standard library (Python 3.11 or newer). Put the file anywhere, set the token (see [Access token](#access-token)) and
+run it with `python studydl.py`. The documentation is this page and the built-in help (`python studydl.py --help`), so
+you can read it online and need not keep it next to the script.
+
+##### Installation
+
+Either of the following is enough:
+
+* **Download a release** from the [releases page](https://github.com/mliebelt/lichess-tools/releases) (the source code
+  as `.zip` or `.tar.gz`). It contains the script together with the complete documentation, the tests and the plans.
+* **Download only the file** `studydl.py`, the newest version from the `main` branch (a release has a fixed version;
+  replace `main` by a tag such as `v0.2.0` to get exactly that one):
+
+```
+curl -O https://raw.githubusercontent.com/mliebelt/lichess-tools/main/studydl.py                  # Linux / Mac
+Invoke-WebRequest https://raw.githubusercontent.com/mliebelt/lichess-tools/main/studydl.py -OutFile studydl.py   # Windows PowerShell
+```
+
+In the browser: open [studydl.py](https://github.com/mliebelt/lichess-tools/blob/main/studydl.py) on GitHub and use
+"Download raw file". `python studydl.py --version` shows which version you have.
+
+Then run the commands below.
+
+
 ```
 python studydl.py --dry-run                         # show what would be saved
 python studydl.py                                   # save all own studies into ./studies
