@@ -3,12 +3,14 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
-## Not released
+## [0.2.0](https://github.com/mliebelt/lichess-tools/releases/tag/v0.2.0) 26-12-04
 
 ### Changed
 
 * **Python 3.11 or newer is needed** (was 3.10, which is end of life since 2026-10). CI tests 3.11 and always the newest stable Python (today 3.15).
 * [#15](https://github.com/mliebelt/lichess-tools/issues/15) `--list` shows the studies instead of saving them: as CSV (default, separator `;`, with byte order mark for Excel), `--list markdown` or `--list json`, with the columns `id`, `name`, `created`, `updated` (UTC), `topics`, `source` (`owned` / `member`) and `url`. The filters apply to the list. The messages go to standard error.
+* [#4](https://github.com/mliebelt/lichess-tools/issues/4) The endpoint `GET /api/study/member` is documented upstream ([lichess-org/api#693](https://github.com/lichess-org/api/pull/693), operation ID `studyListMember`), `lichess-apis.md` is updated.
+* [#20](https://github.com/mliebelt/lichess-tools/issues/20) CI: newer versions of the GitHub actions (Node 24), Dependabot for the actions, a lint check with ruff, tests for every pull request.
 * New folder `reports/` for the lists of `--list` (its content is ignored by git, the lists contain your study titles). The README explains what is saved where.
 
 ### Fixed

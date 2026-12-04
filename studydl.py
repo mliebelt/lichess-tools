@@ -20,7 +20,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 BASE_URL = "https://lichess.org"
 TOKEN_ENV = "LICHESS_PAT"
 TOKEN_DOC_URL = (
